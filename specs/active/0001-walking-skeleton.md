@@ -72,8 +72,8 @@ none — no user interface (komut satırı aracı; akış: `genom-ref <hg18.fa> 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (self-critique onaydan önce işlendi) |
+| Fix rounds | 2 (review round 1 → fix-1; VERIFY round 1 → fix-2) |
+| Review findings: real / noise / deferred | 7 / 5 / 1 (review + VERIFY; ayrıca plan check: 6 real, 2 noise, 1 investigate, 1 deferred) |
+| Regressions introduced | 0 |
+| Bugs escaped to production | 0 (henüz sürüm yok) |
