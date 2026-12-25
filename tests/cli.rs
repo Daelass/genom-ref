@@ -243,3 +243,22 @@ fn ac8_ayni_girdi_ayni_bayt() {
     calistir(yollar(&girdiler), &ikinci).success();
     assert_eq!(fs::read(&ilk).unwrap(), fs::read(&ikinci).unwrap());
 }
+
+/// `rename` aşamasında hata (hedef var olan bir klasör): geçici dosya kalmaz, yarım PDF yok
+/// (VERIFY round 1, L-1; plan A-2).
+#[test]
+fn ac7_tasima_hatasinda_gecici_dosya_kalmaz() {
+    let gecici = TempDir::new().unwrap();
+    let hedef = gecici.path().join("hedef_klasor");
+    fs::create_dir(&hedef).unwrap();
+    let sonuc = calistir(yollar(&standart()), &hedef).failure().code(1);
+    let hata = String::from_utf8(sonuc.get_output().stderr.clone()).unwrap();
+    assert!(hata.starts_with("Hata: "), "stderr: {hata}");
+    assert!(hata.contains("hedef_klasor"), "stderr: {hata}");
+    assert_eq!(
+        klasor_bos(gecici.path()),
+        ["hedef_klasor"],
+        "geçici dosya kaldı"
+    );
+    assert!(klasor_bos(&hedef).is_empty());
+}
