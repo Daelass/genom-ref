@@ -59,6 +59,8 @@ struct Durum<'a> {
     histogram: [u64; 256],
     /// En az bir `>` görüldü mü?
     dizi_var: bool,
+    /// Son işlenen bayt satır sonu muydu (ya da hiç bayt yok mu)? `>` yalnız satır başında başlıktır.
+    satir_basi: bool,
 }
 
 impl<'a> Durum<'a> {
@@ -70,6 +72,7 @@ impl<'a> Durum<'a> {
             baslik: Vec::new(),
             histogram: [0; 256],
             dizi_var: false,
+            satir_basi: true,
         }
     }
 
@@ -88,8 +91,15 @@ impl<'a> Durum<'a> {
                 for &b in parca {
                     self.histogram[b as usize] += 1;
                 }
+                self.satir_basi = parca.last().map_or(self.satir_basi, |&b| b == b'\n');
             }
             let Some(i) = sinir else { break };
+            if !self.baslikta && !self.satir_basi {
+                // Satır ortasındaki '>' başlık değildir: izinsiz karakter olarak sayılır (review M-1).
+                self.histogram[b'>' as usize] += 1;
+                kalan = &kalan[i + 1..];
+                continue;
+            }
             if self.baslikta {
                 self.baslik_bitti()?;
             } else {
@@ -97,6 +107,8 @@ impl<'a> Durum<'a> {
                 self.dizi_var = true;
             }
             self.baslikta = !self.baslikta;
+            // Başlık satır sonuyla bitti: sıradaki bayt satır başında.
+            self.satir_basi = !self.baslikta;
             kalan = &kalan[i + 1..];
         }
         Ok(())
@@ -285,6 +297,31 @@ mod testler {
                 sonuc => panic!("{}: beklenmeyen sonuç {sonuc:?}", b as char),
             }
         }
+    }
+
+    #[test]
+    fn satir_ortasindaki_buyuktur_izinsiz() {
+        let metin = b">chr1\nACG>TTTT\nGG\n";
+        for boyut in 1..=metin.len() {
+            match oku_parcali(metin, boyut) {
+                Err(Hata::IzinsizKarakter { dizi, karakter, .. }) => {
+                    assert_eq!(
+                        (dizi.as_str(), karakter.as_str()),
+                        ("chr1", ">"),
+                        "tampon {boyut}"
+                    );
+                }
+                sonuc => panic!("tampon {boyut}: beklenmeyen sonuç {sonuc:?}"),
+            }
+        }
+        assert!(matches!(
+            oku_metin(b"AC>G\n>chr1\nA\n"),
+            Err(Hata::BaslikOncesiMetin { .. })
+        ));
+        assert!(
+            oku_metin(b">a\nAC\n>b\nGT\n").is_ok(),
+            "satır başındaki > başlıktır"
+        );
     }
 
     #[test]

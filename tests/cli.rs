@@ -168,6 +168,7 @@ fn ac7_hata_durumlari() {
         "izinsiz_tire.fa",
         "izinsiz_yildiz.fa",
         "izinsiz_rakam.fa",
+        "izinsiz_buyuktur.fa",
         "yalniz_n.fa",
     ] {
         hata_bekle(yollar(&ilk(&veri(ad))), &cikti, ad);
