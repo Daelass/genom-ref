@@ -147,15 +147,55 @@ fn yaz_atomik(hedef: &Path, icerik: &[u8]) -> Result<(), Hata> {
         ad.to_string_lossy(),
         std::process::id()
     ));
-    let sonuc = OpenOptions::new()
+    // Açılamazsa (ör. aynı adlı bir dosya zaten var) dosya bizim değildir: silinmez (review L-2).
+    let mut f = OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&gecici)
-        .and_then(|mut f| f.write_all(icerik).and_then(|()| f.sync_all()))
-        .and_then(|()| fs::rename(&gecici, hedef));
+        .map_err(hata)?;
+    let sonuc = f
+        .write_all(icerik)
+        .and_then(|()| f.sync_all())
+        .and_then(|()| {
+            drop(f);
+            fs::rename(&gecici, hedef)
+        });
     if let Err(e) = sonuc {
         let _ = fs::remove_file(&gecici);
         return Err(hata(e));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod testler {
+    use super::*;
+
+    #[test]
+    fn baskasinin_gecici_dosyasi_silinmez() {
+        let klasor = tempfile::TempDir::new().unwrap();
+        let hedef = klasor.path().join("rapor.pdf");
+        let gecici = klasor
+            .path()
+            .join(format!(".rapor.pdf.{}.tmp", std::process::id()));
+        fs::write(&gecici, b"onceki").unwrap();
+        assert!(matches!(
+            yaz_atomik(&hedef, b"%PDF-"),
+            Err(Hata::Yazma { .. })
+        ));
+        assert_eq!(fs::read(&gecici).unwrap(), b"onceki");
+        assert!(!hedef.exists());
+    }
+
+    #[test]
+    fn basarida_yalniz_hedef_kalir() {
+        let klasor = tempfile::TempDir::new().unwrap();
+        let hedef = klasor.path().join("rapor.pdf");
+        yaz_atomik(&hedef, b"%PDF-").unwrap();
+        let adlar: Vec<_> = fs::read_dir(klasor.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(adlar, ["rapor.pdf"]);
+    }
 }
