@@ -8,3 +8,5 @@ pub mod hata;
 pub mod karsilastirma;
 pub mod rapor;
 pub mod sayim;
+
+pub use hata::Hata;
