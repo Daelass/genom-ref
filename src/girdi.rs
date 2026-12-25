@@ -237,21 +237,13 @@ mod testler {
 
     #[test]
     fn baslik_64kb_siniri() {
-        let tam = [vec![b'>'], vec![b'x'; BASLIK_SINIRI], b"\nACGT\n".to_vec()].concat();
+        // Sınır sayıyla sabitlenir: sabit değişirse test düşer (VERIFY round 1, M-1).
+        assert_eq!(BASLIK_SINIRI, 65_536);
+        let tam = [vec![b'>'], vec![b'x'; 65_536], b"\nACGT\n".to_vec()].concat();
         assert!(oku_metin(&tam).is_ok(), "65536 baytlık başlık geçer");
-        let crlf = [
-            vec![b'>'],
-            vec![b'x'; BASLIK_SINIRI],
-            b"\r\nACGT\r\n".to_vec(),
-        ]
-        .concat();
+        let crlf = [vec![b'>'], vec![b'x'; 65_536], b"\r\nACGT\r\n".to_vec()].concat();
         assert!(oku_metin(&crlf).is_ok(), "CRLF satır sonu sayılmaz");
-        let fazla = [
-            vec![b'>'],
-            vec![b'x'; BASLIK_SINIRI + 1],
-            b"\nACGT\n".to_vec(),
-        ]
-        .concat();
+        let fazla = [vec![b'>'], vec![b'x'; 65_537], b"\nACGT\n".to_vec()].concat();
         assert!(
             matches!(oku_metin(&fazla), Err(Hata::UzunBaslik { .. })),
             "65537 hata"
