@@ -259,7 +259,7 @@ mod testler {
             g,
             c,
             n: 1_000,
-            diger: 0,
+            diger: 7,
         };
         Genom {
             surum,
@@ -307,7 +307,12 @@ mod testler {
         let surumler: Vec<_> = t.oranlar.iter().map(|r| r[0].as_str()).collect();
         assert_eq!(surumler, ["hg18", "hg19", "hg38"]);
         assert_eq!(t.oranlar[1][2], "50,0000");
-        assert_eq!(t.sayilar[0][3], "1.000");
+        assert_eq!(t.sayilar[0][3], "1.000", "N sütunu");
+        assert_eq!(
+            t.sayilar[0][4], "7",
+            "Diğer sütunu N değil diğer kodları gösterir (VERIFY L-2)"
+        );
+        assert_eq!(t.sayilar[0][2], "14", "kesin baz sütunu");
     }
 
     #[test]
