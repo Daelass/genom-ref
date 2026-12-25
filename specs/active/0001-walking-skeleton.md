@@ -1,6 +1,6 @@
 # Spec 0001 — walking skeleton: üç FASTA'dan tek sayfalık PDF
 
-- Status: Draft
+- Status: Approved
 - Mode: lite
 - Plan: `specs/plans/0001-plan.md`
 - Self-critique: done
