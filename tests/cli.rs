@@ -49,6 +49,14 @@ fn sira(metin: &str, parcalar: &[&str]) {
     }
 }
 
+/// Oran tablosunun başlığından sonrası: alt başlıktaki sabit "hg18 · hg19 · hg38" eşleşmesin (review L-1).
+fn tablo(metin: &str) -> &str {
+    let i = metin
+        .find("GC %")
+        .unwrap_or_else(|| panic!("tablo başlığı yok:\n{metin}"));
+    &metin[i..]
+}
+
 fn klasor_bos(klasor: &Path) -> Vec<String> {
     fs::read_dir(klasor)
         .unwrap()
@@ -64,8 +72,10 @@ fn ac1_uc_dosya_tek_sayfa_pdf() {
     calistir(yollar(&girdiler), &cikti).success().code(0);
     let (sayfalar, metin) = pdf_oku(&cikti);
     assert_eq!(sayfalar, 1);
-    sira(&metin, &["hg18", "hg19", "hg38"]);
-    sira(&metin, &["temel.fa", "ikinci.fa", "ucuncu.fa"]);
+    sira(
+        tablo(&metin),
+        &["hg18", "temel.fa", "hg19", "ikinci.fa", "hg38", "ucuncu.fa"],
+    );
 }
 
 #[test]
@@ -87,6 +97,7 @@ fn ac2_yuzdeler_rapor_ve_ozet() {
     );
     assert_eq!(satirlar[3], format!("Rapor yazıldı: {}", cikti.display()));
     let (_, metin) = pdf_oku(&cikti);
+    let metin = tablo(&metin).to_string();
     sira(
         &metin,
         &[
