@@ -1,0 +1,41 @@
+# Security
+
+> Bootstrap'ta dolduruldu (2026-12-25). Ajanların her plan ve gözden geçirmede uyduğu temel kurallar.
+
+## Secrets
+- Secrets never enter the repo, specs, prompts, or chat. `.env` is gitignored; provide `.env.example`.
+- Agents never print secret values, even when debugging.
+
+## Input & output
+- Program çalışırken ağa hiç çıkmaz. Genom dosyalarını indirmek kullanıcının işidir.
+- Girdi dosyaları güvenilmezdir: bozuk, kesik, boş veya aşırı büyük dosya `panic` üretmez; tipli `Hata` ile,
+  Türkçe mesaj ve çıkış kodu 1 ile sonlanır. Kesik gzip okuma hatası olarak raporlanır, sessizce yutulmaz.
+- Bellek sınırlıdır: okuma sabit boyutlu tamponla; FASTA başlık satırı en fazla 64 KB, aşarsa "bozuk dosya".
+- Çıktı yalnız `-o` ile verilen yola yazılır; var olan dosyanın üzerine yazılır (legacy davranışı).
+  Başka hiçbir dosya oluşturulmaz veya silinmez.
+- PDF'e giden metin (dosya adları dahil) kaçışlanır: XML özel karakterleri ve denetim karakterleri temizlenir.
+- Hata mesajları dosya yolunu içerebilir; ortam değişkeni veya sistem bilgisi içermez.
+
+## Data
+- Genom dosyaları (`*.fa`, `*.fa.gz`, `*.fasta`, `*.2bit`) ve üretilen PDF'ler asla repoya girmez (`.gitignore`).
+  İstisna: `tests/veri/` altındaki birkaç KB'lık elle yazılmış örnekler (`.gitignore`'da açıkça izinli).
+
+## Repository visibility
+- GitHub reposu **private** oluşturulur. Public'e geçiş yalnız sahibinin kararıyla, GitHub üzerinden yapılır;
+  ajan görünürlüğü asla değiştirmez.
+
+## AuthN / AuthZ
+Yok — yerel, tek kullanıcılı komut satırı aracı; kimlik doğrulama veya yetki modeli yoktur.
+
+## Dependencies
+- Yeni crate yalnız spec'te gerekçesiyle yazılarak ve onayla eklenir (plan onayında görünür).
+- İzinli lisanslar: MIT, Apache-2.0, BSD-2/3-Clause, Zlib, Unicode-3.0 / Unicode-DFS-2016; yazı tipi için SIL OFL 1.1
+  (lisans dosyası `fonts/` altında repoda).
+- `cargo-deny` (lisans, RustSec açıkları, kopya sürümler) ağ okuduğu için `check`'e girmez; CI'da ve her sürüm
+  öncesi elle çalıştırılır.
+- `Cargo.lock` commit'lenir; derleme ve test `--locked` ile.
+- `unsafe` yasak (`#![forbid(unsafe_code)]`).
+
+## Review lens
+Security is a mandatory dimension of every independent review (see `prompts/review.md`), not a
+separate afterthought phase.
