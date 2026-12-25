@@ -1,6 +1,6 @@
 # Spec 0001 — walking skeleton: üç FASTA'dan tek sayfalık PDF
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0001-plan.md`
 - Self-critique: done
@@ -44,30 +44,30 @@ none — no user interface (komut satırı aracı; akış: `genom-ref <hg18.fa> 
 - Performans hedefi yok; ancak okuma akış halinde olmalı (dosya belleğe alınmaz, `docs/conventions.md`).
 
 ## Acceptance criteria
-- [ ] AC-1 — Üç geçerli küçük FASTA ve `-o` ile çalıştırıldığında çıkış kodu 0'dır; belirtilen yolda tek sayfalık,
+- [x] AC-1 — Üç geçerli küçük FASTA ve `-o` ile çalıştırıldığında çıkış kodu 0'dır; belirtilen yolda tek sayfalık,
   açılabilen bir PDF oluşur ve sayfada hg18, hg19, hg38 satırları bu sırayla yer alır.
-- [ ] AC-2 — Elle hesaplanmış bir örnekte (N içeren) raporda ve konsol özetinde A, T, G, C ve GC yüzdeleri
+- [x] AC-2 — Elle hesaplanmış bir örnekte (N içeren) raporda ve konsol özetinde A, T, G, C ve GC yüzdeleri
   paydası A+T+G+C olan değerlerdir, 4 ondalık basamakla ve virgülle yazılır (BR-1).
-- [ ] AC-3 — Yalnızca harf büyüklüğü farklı iki dosya aynı sayımları ve aynı yüzdeleri verir (BR-2).
-- [ ] AC-4 — N ve diğer kodlar (ör. R, Y) ayrı sayılarak raporlanır; `\r\n` satır sonlu dosya `\n` satır
+- [x] AC-3 — Yalnızca harf büyüklüğü farklı iki dosya aynı sayımları ve aynı yüzdeleri verir (BR-2).
+- [x] AC-4 — N ve diğer kodlar (ör. R, Y) ayrı sayılarak raporlanır; `\r\n` satır sonlu dosya `\n` satır
   sonlu eşiyle aynı sayımları verir.
-- [ ] AC-5 — Kesin baz sayısı 1.000'i aşan bir örnekte rapor sayıyı binlik noktayla yazar (ör. `1.234`).
-- [ ] AC-6 — `-o` verilmediğinde rapor çalışma klasörüne `atgc_raporu.pdf` adıyla yazılır.
-- [ ] AC-7 — Şu durumların her birinde standart hataya ilgili dosya adını içeren Türkçe `Hata:` mesajı
+- [x] AC-5 — Kesin baz sayısı 1.000'i aşan bir örnekte rapor sayıyı binlik noktayla yazar (ör. `1.234`).
+- [x] AC-6 — `-o` verilmediğinde rapor çalışma klasörüne `atgc_raporu.pdf` adıyla yazılır.
+- [x] AC-7 — Şu durumların her birinde standart hataya ilgili dosya adını içeren Türkçe `Hata:` mesajı
   yazılır, çıkış kodu 1'dir ve hiçbir PDF (yarım da) oluşmaz: dosya yok · dosyada hiç `>` dizisi yok (BR-8) ·
   ilk `>`'dan önce boşluk dışı metin var · dizide izinsiz karakter var (ör. `U`, `-`, `*`, rakam) · dosyada hiç
   A/T/G/C yok (payda sıfır) · başlık satırı 64 KB'ı aşıyor · çıktı klasörü yok veya yazılamıyor. Argüman sayısı
   üçten farklıysa çıkış kodu 2'dir ve PDF oluşmaz.
-- [ ] AC-8 — Aynı girdilerle iki kez üretilen PDF'ler bayt bayt aynıdır.
-- [ ] AC-9 — `./scripts/check` (full) ve `./scripts/check --fast` biçim, lint, birim ve entegrasyon adımlarını
+- [x] AC-8 — Aynı girdilerle iki kez üretilen PDF'ler bayt bayt aynıdır.
+- [x] AC-9 — `./scripts/check` (full) ve `./scripts/check --fast` biçim, lint, birim ve entegrasyon adımlarını
   gerçekten çalıştırır ve yeşildir; residue testi iki profilde temizdir.
 
 ## Definition of Done
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 | Metric | Value |
