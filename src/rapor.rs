@@ -41,6 +41,17 @@ pub fn yuzde4(v: f64) -> String {
     format!("{v:.4}").replace('.', ",")
 }
 
+/// Dosya adı gibi dışarıdan gelen metni temizler: denetim karakterleri ve yön değiştiriciler
+/// (U+202A–U+202E, U+2066–U+2069) `?` olur (`docs/security.md`, Input & output; review M-2).
+pub fn temiz(m: &str) -> String {
+    m.chars()
+        .map(|c| {
+            let yon = matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}');
+            if c.is_control() || yon { '?' } else { c }
+        })
+        .collect()
+}
+
 /// Uzun dosya adlarını sütuna sığdırır.
 fn kisalt(m: &str, en_fazla: usize) -> String {
     if m.chars().count() <= en_fazla {
@@ -56,7 +67,7 @@ pub fn ozet(g: &Genom) -> String {
     format!(
         "{}\t{}\tA %{a}\tT %{t}\tG %{gg}\tC %{c}\tGC %{}",
         g.surum,
-        g.dosya,
+        temiz(&g.dosya),
         yuzde4(g.gc)
     )
 }
@@ -78,7 +89,7 @@ pub fn tablolar(k: &Karsilastirma) -> Tablolar {
             let [a, t, gg, c] = g.yuzdeler.map(yuzde4);
             [
                 g.surum.into(),
-                kisalt(&g.dosya, 26),
+                kisalt(&temiz(&g.dosya), 26),
                 a,
                 t,
                 gg,
@@ -297,6 +308,19 @@ mod testler {
         assert_eq!(surumler, ["hg18", "hg19", "hg38"]);
         assert_eq!(t.oranlar[1][2], "50,0000");
         assert_eq!(t.sayilar[0][3], "1.000");
+    }
+
+    #[test]
+    fn dosya_adi_denetim_ve_yon_karakterlerinden_temizlenir() {
+        assert_eq!(temiz("a\u{1b}b\u{202e}c\u{2066}d\ne.fa"), "a?b?c?d?e.fa");
+        assert_eq!(temiz("çğıöşü-hg38.fa"), "çğıöşü-hg38.fa");
+        let mut g = genom("hg18", 3, 3, 4, 4);
+        g.dosya = "k\u{1b}z.fa".into();
+        assert!(ozet(&g).contains("\tk?z.fa\t"));
+        let k = Karsilastirma {
+            genomlar: [g, genom("hg19", 1, 1, 1, 1), genom("hg38", 1, 1, 1, 1)],
+        };
+        assert_eq!(tablolar(&k).oranlar[0][1], "k?z.fa");
     }
 
     #[test]
