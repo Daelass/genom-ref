@@ -1,0 +1,26 @@
+[package]
+name = "genom-ref"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+description = "hg18, hg19 ve hg38 referans genomlarının A/T/G/C oranlarını karşılaştırıp PDF rapor üretir"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+doctest = false
+
+[[bin]]
+name = "genom-ref"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+krilla = { version = "0.8.2", default-features = false, features = ["simple-text"] }
+memchr = "2.8.4"
+thiserror = "2.0.24"
+
+[dev-dependencies]
+assert_cmd = "2.2.2"
+lopdf = "0.48.0"
+tempfile = "3.27.0"

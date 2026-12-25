@@ -9,3 +9,5 @@ scripts/* text eol=lf
 *.json text
 *.cmd text eol=crlf
 *.bat text eol=crlf
+# Test fixtures are byte-exact (CRLF fixtures must stay CRLF): spec 0001, plan A-8.
+tests/veri/** -text

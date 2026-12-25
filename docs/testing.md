@@ -14,14 +14,16 @@
 - Test verisi: `tests/veri/` — elle yazılmış, birkaç KB'lık FASTA örnekleri (düz, gzip, çok parçalı gzip,
   `\r\n`, bozuk, tekrarlanan kromozom, yanlış sürüm uzunluğu). Beklenen sayımlar elle hesaplanır.
   Gerçek uzunluk denetimi (BR-5) için test, beklenen chr1 uzunluğunu enjekte edebilir; 250 MB'lık örnek üretilmez.
-- Profil seçimi bir seçiciyle (rule 4): fast = `cargo test --lib` (birim testleri), full-only =
-  `cargo test --test '*'` (entegrasyon + uçtan uca). İkisi birlikte her testi kapsar.
+- Profil seçimi bir seçiciyle (rule 4): fast = `cargo test --lib --bins` (`src/` içindeki birim testleri),
+  full-only = `cargo test --test '*'` (`tests/` altındaki entegrasyon + uçtan uca). Doctest kapalı
+  (`[lib] doctest = false`); ikisi birlikte her testi kapsar. Birim testleri dosya okumaz (bellek içi veri).
+  `examples/` veya `benches/` eklenirse seçiciler yeniden değerlendirilir.
 - Legacy karşılaştırma testi: `#[ignore]` ile işaretli, `GENOM_VERI=<klasör>` ile elle
   `cargo test --release -- --ignored legacy` olarak koşulur. **check'te değildir** (~2,7 GB okur, dakikalar sürer);
   bu yüzden kanıt sayılmaz, sürüm öncesi elle yapılan bir ölçümdür ve sonucu PR'a yazılır (Evidence policy 3).
   Legacy sayımlar bir kez `tests/veri/legacy_sayimlar.tsv` dosyasına kaydedilir.
-- Determinism: grafik arayüz/animasyon yok. PDF oluşturma tarihi ve belge kimliği dışarıdan sabitlenebilir
-  (test bir sabit tarih verir), böylece aynı girdi aynı baytları üretir. Yerel ayar kullanılmaz; Türkçe sayı
+- Determinism: grafik arayüz/animasyon yok. PDF tarih ve değişken metadata taşımaz (belge kimliği içerikten
+  türetilir), böylece aynı girdi aynı baytları üretir; AC-8 testi doğrular. Yerel ayar kullanılmaz; Türkçe sayı
   biçimi kodda sabittir. Rastgelelik yok.
 
 ## What must be tested

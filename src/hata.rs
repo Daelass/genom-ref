@@ -1,0 +1,45 @@
+//! Kütüphanenin tek hata tipi (`docs/conventions.md`, Error handling). Mesajlar Türkçe ve dosya adını içerir.
+
+use std::io;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Hata {
+    #[error("{dosya}: dosya okunamadı: {kaynak}")]
+    Okuma {
+        dosya: String,
+        #[source]
+        kaynak: io::Error,
+    },
+
+    #[error("{dosya}: dosyada '>' ile başlayan bir FASTA dizisi yok")]
+    DiziYok { dosya: String },
+
+    #[error("{dosya}: dosya '>' başlığıyla başlamıyor; FASTA biçiminde değil")]
+    BaslikOncesiMetin { dosya: String },
+
+    #[error("{dosya}: '{dizi}' dizisinde beklenmeyen karakter: '{karakter}'")]
+    IzinsizKarakter {
+        dosya: String,
+        dizi: String,
+        karakter: String,
+    },
+
+    #[error("{dosya}: başlık satırı {sinir} baytı aşıyor; dosya bozuk")]
+    UzunBaslik { dosya: String, sinir: usize },
+
+    #[error("{dosya}: dosyada hiç A/T/G/C bazı yok; oran hesaplanamaz")]
+    KesinBazYok { dosya: String },
+
+    #[error("{yol}: rapor yazılamadı: {kaynak}")]
+    Yazma {
+        yol: String,
+        #[source]
+        kaynak: io::Error,
+    },
+
+    #[error("PDF oluşturulamadı: {0}")]
+    Pdf(String),
+
+    #[error("{surum}: okuma iş parçacığı beklenmedik biçimde sonlandı")]
+    IsParcacigi { surum: String },
+}
