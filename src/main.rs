@@ -16,7 +16,7 @@ use genom_ref::rapor;
 
 /// hg18, hg19 ve hg38 referans genomlarının A/T/G/C oranlarını karşılaştırıp PDF rapor üretir.
 ///
-/// Girdiler düz FASTA dosyalarıdır ve bu sırayla verilir.
+/// Girdiler düz veya gzip (`.fa.gz`, çok parçalı dahil) FASTA dosyalarıdır ve bu sırayla verilir.
 #[derive(Parser)]
 #[command(name = "genom-ref", version)]
 struct Secenekler {

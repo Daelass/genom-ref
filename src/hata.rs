@@ -24,6 +24,10 @@ pub enum Hata {
         karakter: String,
     },
 
+    /// Gzip açılamadı; kütüphanenin İngilizce iletisi bilerek taşınmaz (spec 0002, R-4).
+    #[error("{dosya}: gzip açılamadı (bozuk veya kesik dosya)")]
+    Gzip { dosya: String },
+
     #[error("{dosya}: başlık satırı {sinir} baytı aşıyor; dosya bozuk")]
     UzunBaslik { dosya: String, sinir: usize },
 

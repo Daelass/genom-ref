@@ -9,7 +9,8 @@
 ## Input & output
 - Program çalışırken ağa hiç çıkmaz. Genom dosyalarını indirmek kullanıcının işidir.
 - Girdi dosyaları güvenilmezdir: bozuk, kesik, boş veya aşırı büyük dosya `panic` üretmez; tipli `Hata` ile,
-  Türkçe mesaj ve çıkış kodu 1 ile sonlanır. Kesik gzip okuma hatası olarak raporlanır, sessizce yutulmaz.
+  Türkçe mesaj ve çıkış kodu 1 ile sonlanır. Kesik veya bozuk gzip "gzip açılamadı (bozuk veya kesik dosya)"
+  hatasıyla raporlanır, sessizce yutulmaz; içerik hatasından önce gelir.
 - Bellek sınırlıdır: okuma sabit boyutlu tamponla; FASTA başlık satırı en fazla 64 KB, aşarsa "bozuk dosya".
 - Çıktı yalnız `-o` ile verilen yola yazılır; var olan dosyanın üzerine yazılır (legacy davranışı).
   Başka hiçbir dosya oluşturulmaz veya silinmez.

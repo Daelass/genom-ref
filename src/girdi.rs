@@ -1,16 +1,23 @@
-//! Düz FASTA dosyalarını belleğe almadan, sabit tamponla akış halinde okur ve dizi başına sayar.
+//! FASTA dosyalarını belleğe almadan, sabit tamponla akış halinde okur ve dizi başına sayar.
 //!
-//! Gzip desteği spec 0002'ye kalır. `rapor` ve `karsilastirma`'yı bilmez (`docs/architecture.md`, kural 3).
+//! Dosya düz veya gzip (tek parçalı, çok parçalı, BGZF) olabilir; gzip uzantıdan değil içerikten
+//! (`1f 8b`) tanınır (BR-7, spec 0002). `rapor` ve `karsilastirma`'yı bilmez
+//! (`docs/architecture.md`, kural 3).
 
 use std::fs::File;
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::Path;
+
+use flate2::bufread::MultiGzDecoder;
 
 use crate::hata::Hata;
 use crate::sayim::{Dizi, Sayim};
 
 /// Okuma tamponu: 1 MiB.
 const TAMPON: usize = 1 << 20;
+
+/// Gzip sihirli baytları (BR-7).
+const GZIP_SIHIRLI: [u8; 2] = [0x1f, 0x8b];
 
 /// Başlık satırı içeriğinin (`>` ve satır sonu hariç) en fazla uzunluğu (`docs/security.md`).
 pub const BASLIK_SINIRI: usize = 64 * 1024;
@@ -22,7 +29,87 @@ pub fn dosya_oku(yol: &Path) -> Result<Vec<Dizi>, Hata> {
         dosya: dosya.clone(),
         kaynak,
     })?;
-    oku(BufReader::with_capacity(TAMPON, ham), &dosya)
+    ham_oku(ham, &dosya)
+}
+
+/// Ham bayt akışını okur: ilk iki bayt `1f 8b` ise gzip olarak açar, değilse düz FASTA okur.
+fn ham_oku<R: Read>(mut ham: R, dosya: &str) -> Result<Vec<Dizi>, Hata> {
+    // Kısa okumaya dayanıklı: iki bayt ya da akış sonu gelene kadar oku.
+    let mut onek = [0u8; 2];
+    let mut n = 0;
+    while n < onek.len() {
+        match ham.read(&mut onek[n..]) {
+            Ok(0) => break,
+            Ok(k) => n += k,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(kaynak) => {
+                return Err(Hata::Okuma {
+                    dosya: dosya.into(),
+                    kaynak,
+                });
+            }
+        }
+    }
+    let gzip = onek[..n] == GZIP_SIHIRLI;
+    let akis = io::Cursor::new(onek).take(n as u64).chain(ham);
+    if gzip {
+        gzip_oku(akis, dosya)
+    } else {
+        oku(BufReader::with_capacity(TAMPON, akis), dosya)
+    }
+}
+
+/// Alttaki okuyucunun kendi G/Ç hatasını (`Interrupted` hariç) kaydeder: gzip çözücüsünden gelen bir
+/// hatanın dosyadan mı yoksa bozuk gzip'ten mi geldiğini ayırmak için (hata türüne güvenilmez).
+struct Izleyen<R> {
+    ic: R,
+    hata: Option<io::Error>,
+}
+
+impl<R: Read> Read for Izleyen<R> {
+    fn read(&mut self, tampon: &mut [u8]) -> io::Result<usize> {
+        match self.ic.read(tampon) {
+            Err(e) if e.kind() != io::ErrorKind::Interrupted => {
+                let kopya = io::Error::new(e.kind(), e.to_string());
+                self.hata = Some(e);
+                Err(kopya)
+            }
+            sonuc => sonuc,
+        }
+    }
+}
+
+/// Gzip akışını bütün parçalarıyla açıp okur. Açılamazsa `Hata::Gzip`, dosya okunamazsa `Hata::Okuma`.
+fn gzip_oku<R: Read>(ham: R, dosya: &str) -> Result<Vec<Dizi>, Hata> {
+    let izleyen = Izleyen {
+        ic: ham,
+        hata: None,
+    };
+    let mut acik = BufReader::with_capacity(
+        TAMPON,
+        MultiGzDecoder::new(BufReader::with_capacity(TAMPON, izleyen)),
+    );
+    match oku(&mut acik, dosya) {
+        Ok(diziler) => return Ok(diziler),
+        Err(Hata::Okuma { .. }) => {}
+        Err(icerik) => {
+            // Bozuk deflate çoğu kez hatasız ama yanlış baytlara açılır; yalnız parça sonundaki CRC
+            // yakalar. İçerik hatası bildirmeden önce akışı sonuna kadar tüket: gzip hatası öncelik
+            // alır (plan 0002, M-1). Bellek sabit: tüketilen bayt hiçbir yerde birikmez.
+            if io::copy(&mut acik, &mut io::sink()).is_ok() {
+                return Err(icerik);
+            }
+        }
+    }
+    match acik.into_inner().into_inner().into_inner().hata {
+        Some(kaynak) => Err(Hata::Okuma {
+            dosya: dosya.into(),
+            kaynak,
+        }),
+        None => Err(Hata::Gzip {
+            dosya: dosya.into(),
+        }),
+    }
 }
 
 /// Bir FASTA akışını okur; `dosya` yalnızca hata mesajları içindir.
@@ -322,5 +409,206 @@ mod testler {
         assert_eq!(d.len(), 2);
         assert_eq!(d[1].ad, "son");
         assert_eq!(d[1].sayim, Sayim::default());
+    }
+
+    // --- gzip (spec 0002) -------------------------------------------------------------------
+
+    use std::io::Write;
+
+    use flate2::{Compression, GzBuilder};
+
+    const ORNEK: &[u8] = b">chr1 aciklama\nAATTGGGCCCNN\nacgtRY\n>chr2\nGGCCAATT\n>bos\n";
+
+    fn gz(metin: &[u8]) -> Vec<u8> {
+        let mut k = flate2::write::GzEncoder::new(Vec::new(), Compression::default());
+        k.write_all(metin).unwrap();
+        k.finish().unwrap()
+    }
+
+    fn gz_adli(metin: &[u8]) -> Vec<u8> {
+        let mut k = GzBuilder::new()
+            .filename("parca.fa")
+            .write(Vec::new(), Compression::default());
+        k.write_all(metin).unwrap();
+        k.finish().unwrap()
+    }
+
+    fn gz_ekli(metin: &[u8]) -> Vec<u8> {
+        // BGZF'deki gibi FEXTRA alanı: "BC" alt alanı, 2 bayt.
+        let mut k = GzBuilder::new()
+            .extra(vec![b'B', b'C', 2, 0, 0, 0])
+            .write(Vec::new(), Compression::best());
+        k.write_all(metin).unwrap();
+        k.finish().unwrap()
+    }
+
+    fn ham(bayt: &[u8]) -> Result<Vec<Dizi>, Hata> {
+        ham_oku(bayt, "deneme.fa.gz")
+    }
+
+    #[test]
+    fn tek_parcali_gzip_duz_ile_ayni() {
+        let duz = ham(ORNEK).unwrap();
+        assert_eq!(duz, oku_metin(ORNEK).unwrap(), "düz yol değişmedi");
+        assert_eq!(ham(&gz(ORNEK)).unwrap(), duz);
+    }
+
+    #[test]
+    fn cok_parcali_gzip_duz_ile_ayni() {
+        let duz = oku_metin(ORNEK).unwrap();
+        // Her (i, j) bölme noktası: parça sınırı dizi ortasına ve başlık ortasına da düşer.
+        for i in 1..ORNEK.len() {
+            for j in i + 1..ORNEK.len() {
+                let bayt = [
+                    gz(&ORNEK[..i]),
+                    gz_adli(&ORNEK[i..j]),
+                    gz_ekli(&ORNEK[j..]),
+                    gz(b""), // BGZF'nin dosya sonu bloğu gibi boş parça
+                ]
+                .concat();
+                assert_eq!(ham(&bayt).unwrap(), duz, "bölme {i},{j}");
+            }
+        }
+    }
+
+    fn gzip_hatasi(bayt: &[u8], ne: &str) {
+        match ham(bayt) {
+            Err(Hata::Gzip { dosya }) => assert_eq!(dosya, "deneme.fa.gz"),
+            sonuc => panic!("{ne}: beklenmeyen sonuç {sonuc:?}"),
+        }
+    }
+
+    #[test]
+    fn bozuk_gzip_hatasi() {
+        let ilk = gz(&ORNEK[..20]);
+        let iyi = [ilk.clone(), gz(&ORNEK[20..])].concat();
+        assert!(ham(&iyi).is_ok());
+        for uzunluk in 2..iyi.len() {
+            if uzunluk == ilk.len() {
+                // Tam parça sınırında kesilen dosya, geçerli tek parçalı bir gzip'tir: gzip biçimi
+                // bunu ayırt edemez (plan 0002, A-1).
+                continue;
+            }
+            gzip_hatasi(&iyi[..uzunluk], &format!("kesik {uzunluk}"));
+        }
+        let son = iyi.len();
+        // "veri": ilk parçanın sıkıştırılmış verisinin ortası (10 baytlık başlık ile 8 baytlık son ek
+        // arası); başlığın MTIME/OS gibi alanları doğrulanmaz, onları bozmak içeriği değiştirmez.
+        let veri = 10 + (ilk.len() - 18) / 2;
+        for (ne, konum) in [("CRC", son - 8), ("uzunluk", son - 1), ("veri", veri)] {
+            let mut bozuk = iyi.clone();
+            bozuk[konum] ^= 0xff;
+            gzip_hatasi(&bozuk, ne);
+        }
+        for cop in [&b"x"[..], &[0u8], &[0u8; 512], &[0x1f, 0x8b], b"\n"] {
+            gzip_hatasi(&[iyi.as_slice(), cop].concat(), &format!("sondaki {cop:?}"));
+        }
+    }
+
+    #[test]
+    fn crc_hatasi_icerik_hatasindan_once() {
+        let metin = b">a\nACUT\n>b\nGG\n";
+        let iyi = gz(metin);
+        assert!(
+            matches!(ham(&iyi), Err(Hata::IzinsizKarakter { .. })),
+            "geçerli gzip'te içerik hatası korunur (AC-6)"
+        );
+        let mut bozuk = iyi.clone();
+        let crc = bozuk.len() - 8;
+        bozuk[crc] ^= 0xff;
+        gzip_hatasi(&bozuk, "CRC'si bozuk, içeriği izinsiz");
+        // İkinci parçanın CRC'si bozuk: hata ilk parçanın içeriğinden sonra gelir.
+        let ikili = [iyi.clone(), bozuk.clone()].concat();
+        gzip_hatasi(&ikili, "ikinci parça bozuk");
+    }
+
+    /// Önce verilen baytları, sonra bir G/Ç hatası döndürür.
+    struct Bozulan<'a> {
+        bayt: &'a [u8],
+    }
+
+    impl Read for Bozulan<'_> {
+        fn read(&mut self, tampon: &mut [u8]) -> io::Result<usize> {
+            if self.bayt.is_empty() {
+                return Err(io::Error::other("disk hatası"));
+            }
+            let n = tampon.len().min(self.bayt.len());
+            tampon[..n].copy_from_slice(&self.bayt[..n]);
+            self.bayt = &self.bayt[n..];
+            Ok(n)
+        }
+    }
+
+    #[test]
+    fn dosya_hatasi_okuma_kalir() {
+        let iyi = gz(ORNEK);
+        for kesim in [0, 1, 2, 12, iyi.len() / 2] {
+            match ham_oku(
+                Bozulan {
+                    bayt: &iyi[..kesim],
+                },
+                "x.gz",
+            ) {
+                Err(Hata::Okuma { kaynak, .. }) => {
+                    assert_eq!(kaynak.to_string(), "disk hatası", "kesim {kesim}")
+                }
+                sonuc => panic!("kesim {kesim}: beklenmeyen sonuç {sonuc:?}"),
+            }
+        }
+    }
+
+    /// Her çağrıda en çok bir bayt verir ve her baytın önünde bir kez `Interrupted` döndürür.
+    struct Kesintili<'a> {
+        bayt: &'a [u8],
+        kesildi: bool,
+    }
+
+    impl Read for Kesintili<'_> {
+        fn read(&mut self, tampon: &mut [u8]) -> io::Result<usize> {
+            if !self.kesildi {
+                self.kesildi = true;
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+            self.kesildi = false;
+            let Some((&b, kalan)) = self.bayt.split_first() else {
+                return Ok(0);
+            };
+            if tampon.is_empty() {
+                return Ok(0);
+            }
+            tampon[0] = b;
+            self.bayt = kalan;
+            Ok(1)
+        }
+    }
+
+    #[test]
+    fn kisa_ve_kesintili_okuma_sonucu_degistirmez() {
+        let duz = oku_metin(ORNEK).unwrap();
+        for bayt in [ORNEK.to_vec(), gz(ORNEK)] {
+            let okuyucu = Kesintili {
+                bayt: &bayt,
+                kesildi: false,
+            };
+            assert_eq!(ham_oku(okuyucu, "x").unwrap(), duz);
+        }
+        let mut bozuk = gz(ORNEK);
+        let crc = bozuk.len() - 8;
+        bozuk[crc] ^= 0xff;
+        let okuyucu = Kesintili {
+            bayt: &bozuk,
+            kesildi: false,
+        };
+        assert!(
+            matches!(ham_oku(okuyucu, "x"), Err(Hata::Gzip { .. })),
+            "Interrupted dosya hatası sayılmaz"
+        );
+    }
+
+    #[test]
+    fn bir_ve_iki_bayt() {
+        assert!(matches!(ham(&[0x1f]), Err(Hata::BaslikOncesiMetin { .. })));
+        gzip_hatasi(&GZIP_SIHIRLI, "yalnız sihirli baytlar");
+        assert!(matches!(ham(b""), Err(Hata::DiziYok { .. })));
     }
 }

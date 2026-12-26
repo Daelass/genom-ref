@@ -16,6 +16,7 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
+flate2 = "1.1.11"
 krilla = { version = "0.8.2", default-features = false, features = ["simple-text"] }
 memchr = "2.8.4"
 thiserror = "2.0.24"
