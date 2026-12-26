@@ -1,7 +1,7 @@
 # AGENTS.md — Project Rules
 
 **genom-ref** — hg18/hg19/hg38 A/T/G/C ve GC oranlarını karşılaştıran Rust CLI: girdi üç FASTA (düz/`.gz`), çıktı PDF.
-Legacy davranış referansı (salt okunur, kod sıfırdan yazılır): `<legacy-yolu>`.
+Legacy davranış referansı (salt okunur, kod sıfırdan yazılır): yerel kopya; yolu gitignore'lu `yerel.md`'de, dosya yoksa kullanıcıya sor.
 
 ## Operating mode
 

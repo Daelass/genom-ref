@@ -16,6 +16,9 @@
   Başka hiçbir dosya oluşturulmaz veya silinmez.
 - PDF'e giden metin (dosya adları dahil) kaçışlanır: XML özel karakterleri ve denetim karakterleri temizlenir.
 - Hata mesajları dosya yolunu içerebilir; ortam değişkeni veya sistem bilgisi içermez.
+- Terminale giden dış metin (dosya yolu, dizi adı, işletim sistemi iletisi) PDF'teki kuralla temizlenir: denetim
+  karakterleri ve yön değiştiriciler `?` olur; hata mesajındaki dizi adı 100 karakterle sınırlıdır. Yalnız
+  gösterilen metin temizlenir, dosya istenen adla yazılır (spec 0004).
 
 ## Data
 - Genom dosyaları (`*.fa`, `*.fa.gz`, `*.fasta`, `*.2bit`) ve üretilen PDF'ler asla repoya girmez (`.gitignore`).
@@ -24,6 +27,17 @@
 ## Repository visibility
 - GitHub reposu **private** oluşturulur. Public'e geçiş yalnız sahibinin kararıyla, GitHub üzerinden yapılır;
   ajan görünürlüğü asla değiştirmez.
+
+## Repo gizliliği
+- Repoya giden hiçbir dosyada kişisel makine bilgisi bulunmaz: mutlak yerel yollar (`/home/<ad>/`, `/Users/<ad>/`,
+  `C:\Users\<ad>\`), kullanıcı veya bilgisayar adı, yerel ayar dosyaları; ve kişisel e-posta. Repo-göreli yol
+  veya genel tarif kullanılır. Makineye özgü bilgi gitignore'lu `yerel.md`'de durur.
+- Kişisel sayılmayan adresler: `noreply` adresleri ve standartta ayrılmış test alanları (RFC 2606/6761); yazı tipi
+  lisans dosyası tek dosya istisnasıdır. `araclar/gizlilik-tara` bunu her `scripts/check`'te (fast ve full) denetler.
+- Commit yazarı ve committer GitHub `noreply` adresidir (`git config user.email`).
+- Genel kalıpla yakalanamayanlar gözden geçirmede elle aranır: bilgisayar adı, gerçek ad, ikili dosyalar
+  (`git grep -I` onları atlar).
+- Git geçmişindeki eski kişisel bilgi public'e geçişten önce temizlenir (`specs/backlog.md`, B-3).
 
 ## AuthN / AuthZ
 Yok — yerel, tek kullanıcılı komut satırı aracı; kimlik doğrulama veya yetki modeli yoktur.

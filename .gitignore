@@ -12,6 +12,9 @@ Thumbs.db
 # Logs
 *.log
 
+# Machine-local notes (real local paths) — never commit (spec 0004, R-7)
+/yerel.md
+
 # Claude Code personal settings (shared settings.json IS committed after init)
 .claude/settings.local.json
 

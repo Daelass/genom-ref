@@ -18,6 +18,8 @@
   full-only = `cargo test --test '*'` (`tests/` altındaki entegrasyon + uçtan uca). Doctest kapalı
   (`[lib] doctest = false`); ikisi birlikte her testi kapsar. Birim testleri dosya okumaz (bellek içi veri).
   `examples/` veya `benches/` eklenirse seçiciler yeniden değerlendirilir.
+- `gizlilik` adımı (fast): `araclar/gizlilik-tara`, git'in izlediği dosyalarda kişisel yol ve e-posta arar; yalnız
+  `dosya:satır` yazar (`docs/security.md`, Repo gizliliği). Davranışı `tests/gizlilik.rs` sınar.
 - Legacy karşılaştırma testi: `#[ignore]` ile işaretli, `GENOM_VERI=<klasör>` ile elle
   `cargo test --release -- --ignored legacy` olarak koşulur. **check'te değildir** (~2,7 GB okur, dakikalar sürer);
   bu yüzden kanıt sayılmaz, sürüm öncesi elle yapılan bir ölçümdür ve sonucu PR'a yazılır (Evidence policy 3).

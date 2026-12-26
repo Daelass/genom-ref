@@ -56,7 +56,8 @@ fn main() -> ExitCode {
     match calistir(&s) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("Hata: {e}");
+            // Mesajdaki dış metin (yol, dizi adı, OS iletisi) terminale temizlenmiş gider (spec 0004, R-1).
+            eprintln!("Hata: {}", rapor::temiz(&e.to_string()));
             ExitCode::FAILURE
         }
     }
@@ -121,11 +122,16 @@ fn calistir(s: &Secenekler) -> Result<(), Hata> {
     for g in &k.genomlar {
         let _ = writeln!(cikti, "{}", rapor::ozet(g));
     }
-    let _ = writeln!(cikti, "Rapor yazıldı: {}", s.cikti.display());
+    // Yalnız gösterilen yol temizlenir; dosya istenen ham adla yazıldı (spec 0004, R-4).
+    let _ = writeln!(
+        cikti,
+        "Rapor yazıldı: {}",
+        rapor::temiz(&s.cikti.display().to_string())
+    );
     // Uyarılar yalnız başarıdan sonra ve tek yerden yazılır: hata yolunda hiçbiri görünmez (spec 0003, R-7; plan R3).
     let mut hata_akisi = std::io::stderr().lock();
     for u in rapor::uyari_satirlari(&k) {
-        let _ = writeln!(hata_akisi, "Uyarı: {u}");
+        let _ = writeln!(hata_akisi, "Uyarı: {}", rapor::temiz(&u));
     }
     Ok(())
 }

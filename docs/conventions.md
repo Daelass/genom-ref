@@ -51,6 +51,7 @@
 - Oranları toplamak veya ortalamak yuvarlama farkı üretir — önce tam sayılar toplanır, bölme en son — from bootstrap.
 - Gerçek genomda debug derleme onlarca kat yavaştır — legacy karşılaştırma testi `--release` ile koşulur — from bootstrap.
 - Satır ortasındaki `>` başlık sayılırsa bazlar sessizce kaybolur (legacy de böyleydi) — `>` yalnız satır başında başlıktır, satır ortasında izinsiz karakter hatası — from 0001 review M-1.
+- `git grep` okuyamadığı dosyada hata basıp yine 1 ("eşleşme yok") döner; yalnız çıkış koduna bakan denetim fail-open olur — çıkış koduyla birlikte stderr de denetlenir — from 0004 review L-1.
 
 ## Enforced by tooling
 - `cargo fmt --check` (varsayılan rustfmt ayarları) — biçim.

@@ -237,7 +237,7 @@ impl<'a> Durum<'a> {
             Err(bayt) => {
                 return Err(Hata::IzinsizKarakter {
                     dosya: self.dosya.into(),
-                    dizi: ad,
+                    dizi: crate::hata::dizi_adi(&ad),
                     karakter: bayt.escape_ascii().to_string(),
                 });
             }
@@ -362,6 +362,19 @@ mod testler {
             oku_metin(b"\n\n>chr1\nA\n").is_ok(),
             "yalnız boş satır sorun değil"
         );
+    }
+
+    #[test]
+    fn uzun_dizi_adi_kisaltilir() {
+        // Spec 0004, AC-4: gerçek ayrıştırmada hata mesajındaki ad 100 karakterle sınırlı.
+        let ad = "c".repeat(150);
+        let metin = format!(">{ad} aciklama\nACGU\n");
+        match oku_metin(metin.as_bytes()) {
+            Err(Hata::IzinsizKarakter { dizi, .. }) => {
+                assert_eq!(dizi, format!("{}…", "c".repeat(99)));
+            }
+            sonuc => panic!("beklenmeyen sonuç {sonuc:?}"),
+        }
     }
 
     #[test]

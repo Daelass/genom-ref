@@ -1,0 +1,175 @@
+//! Repo gizliliği taraması `araclar/gizlilik-tara` (spec 0004, AC-6, AC-7).
+//!
+//! Betik geçici git repolarında çalıştırılır. Kişisel kalıp örnekleri kaynakta `concat!` ile parçalanır:
+//! böylece bu dosya gerçek repo taramasında ihlal sayılmaz (plan R3). Gerçek repo taramasını `gizlilik`
+//! adımı kanıtlar (plan, round 1 L-1).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use tempfile::TempDir;
+
+fn kok() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+fn git(dizin: &Path, args: &[&str]) {
+    let c = Command::new("git")
+        .arg("-C")
+        .arg(dizin)
+        .args(args)
+        .output()
+        .expect("git");
+    assert!(c.status.success(), "git {args:?}: {c:?}");
+}
+
+/// Dosyaları yazıp `git add` eden geçici repo.
+fn repo(dosyalar: &[(&str, &str)]) -> TempDir {
+    let k = TempDir::new().unwrap();
+    git(k.path(), &["init", "-q"]);
+    for (ad, icerik) in dosyalar {
+        let yol = k.path().join(ad);
+        fs::create_dir_all(yol.parent().unwrap()).unwrap();
+        fs::write(yol, icerik).unwrap();
+    }
+    git(k.path(), &["add", "-A"]);
+    k
+}
+
+struct Sonuc {
+    kod: i32,
+    stdout: String,
+    stderr: String,
+}
+
+fn tara(dizin: &Path) -> Sonuc {
+    let c = Command::new(kok().join("araclar/gizlilik-tara"))
+        .arg(dizin)
+        .output()
+        .expect("gizlilik-tara");
+    Sonuc {
+        kod: c.status.code().unwrap(),
+        stdout: String::from_utf8(c.stdout).unwrap(),
+        stderr: String::from_utf8(c.stderr).unwrap(),
+    }
+}
+
+/// Kırmızı: yalnız beklenen `dosya:satır` satırları; sızan metin hiçbir akışta yok (R-6, G-4).
+fn kirmizi(dosyalar: &[(&str, &str)], beklenen: &[&str], sizanlar: &[&str]) {
+    let r = repo(dosyalar);
+    let s = tara(r.path());
+    assert_eq!(s.kod, 1, "stdout {:?} stderr {:?}", s.stdout, s.stderr);
+    assert_eq!(s.stdout.lines().collect::<Vec<_>>(), beklenen);
+    for m in sizanlar {
+        assert!(
+            !s.stdout.contains(m) && !s.stderr.contains(m),
+            "sızan metin çıktıda"
+        );
+    }
+}
+
+#[test]
+fn ac6_kaliplar_kirmizi() {
+    let ev = concat!("/ho", "me/ali/");
+    let mac = concat!("/Us", "ers/ali/");
+    let win = concat!("C:", "\\Us", "ers\\ali\\");
+    let eposta = concat!("kisi", "@", "ornek.com");
+    let metin = format!("yol {ev}x\nmac {mac}x\nwin {win}x\nposta {eposta}\ntemiz\n");
+    kirmizi(
+        &[("a.md", &metin), ("gizli/.ayar", &format!("x {eposta}\n"))],
+        &["a.md:1", "a.md:2", "a.md:3", "a.md:4", "gizli/.ayar:1"],
+        &[ev, mac, win, eposta],
+    );
+}
+
+#[test]
+fn ac6_istisnalar_yesil() {
+    let lisans = concat!("Yazar <yazar", "@", "ornek.org>\n");
+    let metin = "\
+noreply@anthropic.com ve 12345+ad@users.noreply.github.com
+selftest@example.invalid, a@example.com, b@alt.example.org, c@x.test, d@a.localhost, e@EXAMPLE.NET
+yer tutucu: /home/<ad>/ ve /Users/<ad>/ ve C:\\Users\\<ad>\\
+actions/checkout@v4 ve paket@latest
+";
+    let r = repo(&[("b.md", metin), ("fonts/LICENSE.txt", lisans)]);
+    let s = tara(r.path());
+    assert_eq!(
+        (s.kod, s.stdout.as_str(), s.stderr.as_str()),
+        (0, "", ""),
+        "istisnalar kırmızı yapmamalı"
+    );
+}
+
+#[test]
+fn ac6_ayni_satir_kirmizi() {
+    // Karar adres başına (round 1 L-2) ve ayrılmış alan etiket sınırlı (round 2 L-2).
+    let kisi = concat!("kisi", "@", "ornek.com");
+    let sahte_noreply = concat!("xnoreply", "@", "ornek.com");
+    let notexample = concat!("a", "@", "notexample.com");
+    let alt_test = concat!("b", "@", "a.test.com");
+    let metin = format!(
+        "noreply@github.com ve {kisi}\n{sahte_noreply}\n{notexample}\n{alt_test}\nselftest@example.invalid\n"
+    );
+    kirmizi(
+        &[("c.txt", &metin)],
+        &["c.txt:1", "c.txt:2", "c.txt:3", "c.txt:4"],
+        &[kisi, sahte_noreply, notexample, alt_test],
+    );
+}
+
+#[test]
+fn ac6_hata_yolu_kapali() {
+    // Git reposu olmayan kök ve bir reponun alt klasörü: tarama yapılamaz, çıkış 2 (round 2 M-1).
+    let bos = TempDir::new().unwrap();
+    let s = tara(bos.path());
+    assert_eq!((s.kod, s.stdout.as_str()), (2, ""), "{:?}", s.stderr);
+    assert_eq!(s.stderr.lines().count(), 1);
+
+    let r = repo(&[("alt/d.md", "temiz\n")]);
+    let s = tara(&r.path().join("alt"));
+    assert_eq!((s.kod, s.stdout.as_str()), (2, ""), "{:?}", s.stderr);
+}
+
+#[test]
+fn ac6_okunamayan_dosya_kirmizi() {
+    // git grep okuyamadığı dosyada da 1 ("eşleşme yok") döner; betik bunu temiz saymaz (review round 1 L-1).
+    use std::os::unix::fs::PermissionsExt;
+    let eposta = concat!("kisi", "@", "ornek.com");
+    let r = repo(&[("e.md", &format!("{eposta}\n")), ("f.md", "temiz\n")]);
+    let yol = r.path().join("e.md");
+    fs::set_permissions(&yol, fs::Permissions::from_mode(0o000)).unwrap();
+    if fs::read(&yol).is_ok() {
+        // root gibi izinleri aşan bir kullanıcıda vaka kurulamaz; izin geri verilir.
+        fs::set_permissions(&yol, fs::Permissions::from_mode(0o644)).unwrap();
+        eprintln!("ac6_okunamayan_dosya_kirmizi: izinler aşılıyor, vaka kurulamadı");
+        return;
+    }
+    let s = tara(r.path());
+    fs::set_permissions(&yol, fs::Permissions::from_mode(0o644)).unwrap();
+    assert_eq!((s.kod, s.stdout.as_str()), (2, ""), "{:?}", s.stderr);
+    assert!(!s.stderr.contains(eposta), "sızan metin çıktıda");
+}
+
+#[test]
+fn ac7_yerel_yol_yok() {
+    let agents = fs::read_to_string(kok().join("AGENTS.md")).unwrap();
+    assert!(agents.lines().count() <= 40, "AGENTS.md 40 satırı aşmaz");
+    assert!(
+        agents.contains("`yerel.md`"),
+        "AGENTS.md yerel dosyayı gösterir"
+    );
+    let plan = fs::read_to_string(kok().join("specs/plans/0001-plan.md")).unwrap();
+    for (ad, metin) in [("AGENTS.md", &agents), ("0001-plan.md", &plan)] {
+        for kalip in [concat!("/ho", "me/"), concat!("/Us", "ers/")] {
+            assert!(!metin.contains(kalip), "{ad} mutlak yol içeriyor");
+        }
+    }
+    let c = Command::new("git")
+        .arg("-C")
+        .arg(kok())
+        .args(["check-ignore", "-q", "yerel.md"])
+        .status()
+        .unwrap();
+    assert!(c.success(), "yerel.md gitignore'lu olmalı");
+}

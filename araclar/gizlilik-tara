@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# araclar/gizlilik-tara — git'in izlediği dosyalarda kişisel yerel yol ve kişisel e-posta arar
+# (spec 0004, R-5/R-6; plan 0004).
+#
+# Kullanım: araclar/gizlilik-tara [repo-kökü]   (varsayılan: bu betiğin bulunduğu repo)
+# Çıkış: 0 temiz (sessiz) · 1 ihlal (her ihlal için yalnız `dosya:satır`; eşleşen metin hiçbir akışa
+# basılmaz, yoksa CI günlüğü sızıntıyı tekrarlar — G-4) · 2 tarama yapılamadı (hata yolu kapalı kalır).
+#
+# Kalıplar geneldir; bu dosya hiçbir kişinin adını veya adresini içermez (R-6).
+set -u -o pipefail
+
+hata() {
+  echo "gizlilik-tara: $1" >&2
+  exit 2
+}
+
+kok_arg="${1:-$(dirname "$0")/..}"
+kok=$(cd "$kok_arg" 2>/dev/null && pwd -P) || hata "kök açılamadı"
+ust=$(git -C "$kok" rev-parse --show-toplevel 2>/dev/null) || hata "git çalıştırılamadı"
+ust=$(cd "$ust" 2>/dev/null && pwd -P) || hata "git çalıştırılamadı"
+# İki yol da fiziksel: sembolik bağlı kök yanlış kırmızı vermez (A-1).
+[ "$ust" = "$kok" ] || hata "kök bir git reposunun kökü değil"
+
+# Yerel yol: /home/<ad>/, /Users/<ad>/, <sürücü>:\Users\<ad>\ — `<ad>` yer tutucusu eşleşmez.
+YOL='/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\'
+EPOSTA='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+# Yazı tipi yazarlarının adresleri lisansın parçası (R-5, tek dosya istisnası).
+HARIC=(':!fonts/LICENSE.txt')
+
+gecici=$(mktemp) || hata "geçici dosya açılamadı"
+hatalar=$(mktemp) || { rm -f "$gecici"; hata "geçici dosya açılamadı"; }
+trap 'rm -f "$gecici" "$hatalar"' EXIT
+
+# git grep: 0 eşleşme var, 1 yok, başka her değer hata (round 2 M-1). Okunamayan dosyada git grep yine 1
+# döner ve yalnız stderr'e yazar: stderr boş değilse de tarama yapılamamıştır (review round 1 L-1).
+tara() {
+  local tur=$1 kalip=$2 rc
+  git -C "$kok" grep -I -z -n -o -E -e "$kalip" -- . "${HARIC[@]}" >"$gecici" 2>"$hatalar"
+  rc=$?
+  case $rc in
+    0 | 1) ;;
+    *) hata "git çalıştırılamadı" ;;
+  esac
+  [ -s "$hatalar" ] && hata "git bazı dosyaları okuyamadı"
+  local dosya satir eslesme
+  while IFS= read -r -d '' dosya && IFS= read -r -d '' satir && IFS= read -r eslesme; do
+    if [ "$tur" = eposta ] && muaf "$eslesme"; then
+      continue
+    fi
+    printf '%s:%s\n' "$dosya" "$satir"
+  done <"$gecici"
+}
+
+# Kişisel sayılmayan adres mi? Karar adres başına (round 1 L-2).
+muaf() {
+  local yerel=${1%@*} alan=${1#*@}
+  alan=${alan,,}
+  [ "$yerel" = noreply ] && return 0
+  [ "$alan" = users.noreply.github.com ] && return 0
+  # RFC 2606/6761 ayrılmış test alanları; etiket sınırlı (round 2 L-2).
+  [[ $alan =~ ^([a-z0-9-]+\.)*example\.(com|net|org)$ ]] && return 0
+  [[ $alan =~ ^([a-z0-9-]+\.)*(example|invalid|test|localhost)$ ]] && return 0
+  return 1
+}
+
+ihlaller=$( { tara yol "$YOL" && tara eposta "$EPOSTA"; } | sort -u) || hata "tarama tamamlanamadı"
+
+if [ -n "$ihlaller" ]; then
+  printf '%s\n' "$ihlaller"
+  exit 1
+fi
+exit 0

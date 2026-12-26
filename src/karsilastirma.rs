@@ -105,8 +105,8 @@ impl Genom {
                     return Err(Hata::TekrarKromozom {
                         dosya: kaynak.into(),
                         kromozom: KROMOZOMLAR[i],
-                        ilk: ilk.into(),
-                        ikinci: d.ad.clone(),
+                        ilk: crate::hata::dizi_adi(ilk),
+                        ikinci: crate::hata::dizi_adi(&d.ad),
                     });
                 }
                 kromozomlar[i] = Some((&d.ad, d.sayim));
@@ -193,6 +193,21 @@ mod testler {
                 n,
                 diger: 0,
             },
+        }
+    }
+
+    #[test]
+    fn tekrar_uzun_ad_kisaltilir() {
+        // Spec 0004, AC-4: RefSeq sürüm eki serbest; uzun ad mesajda 100 karaktere iner.
+        let uzun = format!("NC_000001.{}", "9".repeat(200));
+        let d = [dizi("chr1", 1, 0, 0, 0, 0), dizi(&uzun, 1, 0, 0, 0, 0)];
+        match olustur("hg19", &d, Kapsam::Tum) {
+            Err(Hata::TekrarKromozom { ilk, ikinci, .. }) => {
+                assert_eq!(ilk, "chr1");
+                assert_eq!(ikinci.chars().count(), 100);
+                assert!(ikinci.starts_with("NC_000001.999") && ikinci.ends_with('…'));
+            }
+            sonuc => panic!("beklenmeyen sonuç {sonuc:?}"),
         }
     }
 
