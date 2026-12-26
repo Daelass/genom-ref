@@ -18,9 +18,9 @@ cli (main.rs) ──► karsilastirma ──► sayim
 
 | Module | Single responsibility | Owns |
 |---|---|---|
-| `sayim` | Saf alan modeli: baz sayımı, oran/GC hesabı, kromozom adı tanıma, BR-1…BR-6 | `Sayim`, `Dizi`, kromozom listesi, sürüm chr1 uzunlukları |
+| `sayim` | Saf alan modeli: baz sayımı, oran/GC hesabı, BR-1, BR-2 | `Sayim`, `Dizi` |
 | `girdi` | Dosyayı açar, gzip'i içerikten tanır (BR-7), FASTA'yı sabit tamponla akış halinde ayrıştırır | Okuma tamponu, ayrıştırıcı durumu |
-| `karsilastirma` | Üç genomun sonucunu birleştirir, farkları hesaplar, raporun okuyacağı modeli kurar | `Genom`, karşılaştırma modeli |
+| `karsilastirma` | Üç genomun sonucunu birleştirir; kapsam, kromozom adı tanıma, sürüm (chr1) ve tekrar denetimi (BR-3…BR-6); raporun okuyacağı modeli ve uyarıları kurar | `Genom`, `Karsilastirma`, `Kapsam`, `Uyari`, kromozom listesi, sürüm chr1 uzunlukları |
 | `rapor` | Karşılaştırma modelinden PDF üretir; yalnızca biçimlendirir (Türkçe sayı biçimi dahil) | Sayfa düzeni, gömülü yazı tipi |
 | `cli` | Argümanları ayrıştırır, genom başına iş parçacığı açar, modülleri bağlar, çıkış kodu | `clap` tanımları |
 | `Hata` (lib kökü) | Tipli hata enum'u (`thiserror`) | Hata türleri |

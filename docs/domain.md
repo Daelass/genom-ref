@@ -25,8 +25,9 @@
 - **BR-2:** Küçük harfli (tekrar maskeli) bazlar büyük harfle aynı sayılır.
 - **BR-3:** Varsayılan kapsam ana kromozomlardır (1–22, X, Y, M); bir seçenekle dosyadaki tüm diziler sayılır.
 - **BR-4:** `chr1`, `1` ve `NC_000001.11` aynı kromozomdur; `MT` = `M` (RefSeq `NC_012920`/`NC_001807` → M).
-- **BR-5:** Dosyanın chr1 uzunluğu beklenen sürümle tutmazsa hata verilir (dosyalar karışmış demektir):
-  hg18 = 247.249.719 · hg19 = 249.250.621 · hg38 = 248.956.422.
+- **BR-5:** Sürüm başına beklenen chr1 uzunluğu (A+T+G+C+N+diğer): hg18 = 247.249.719 · hg19 = 249.250.621 ·
+  hg38 = 248.956.422. Dosyanın chr1 uzunluğu **başka bir sürümün** beklenen uzunluğuna eşitse hata verilir
+  (dosyalar karışmış demektir); hiçbir sürüme uymuyorsa veya chr1 yoksa uyarı verilir, çalışma sürer (spec 0003).
 - **BR-6:** Aynı kromozom bir dosyada iki kez geçerse hata verilir.
 - **BR-7:** Gzip olup olmadığı uzantıdan değil içerikten (sihirli bayt `1f 8b`) anlaşılır.
 - **BR-8:** Hiç FASTA dizisi (`>`) içermeyen dosya hatadır.

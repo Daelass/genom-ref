@@ -11,7 +11,7 @@ use clap::Parser;
 use clap::error::ErrorKind;
 use genom_ref::Hata;
 use genom_ref::girdi;
-use genom_ref::karsilastirma::{Genom, Karsilastirma, SURUMLER};
+use genom_ref::karsilastirma::{Genom, Kapsam, Karsilastirma, SURUMLER};
 use genom_ref::rapor;
 
 /// hg18, hg19 ve hg38 referans genomlarının A/T/G/C oranlarını karşılaştırıp PDF rapor üretir.
@@ -29,9 +29,13 @@ struct Secenekler {
     /// Oluşturulacak PDF dosyası
     #[arg(short = 'o', long = "cikti", default_value = "atgc_raporu.pdf")]
     cikti: PathBuf,
+    /// Yalnız ana kromozomları (1-22, X, Y, M) değil, dosyadaki bütün dizileri say
+    #[arg(long)]
+    tum_diziler: bool,
 }
 
-const KULLANIM: &str = "Kullanım: genom-ref <HG18.fa> <HG19.fa> <HG38.fa> [-o <rapor.pdf>]";
+const KULLANIM: &str =
+    "Kullanım: genom-ref <HG18.fa> <HG19.fa> <HG38.fa> [-o <rapor.pdf>] [--tum-diziler]";
 
 fn main() -> ExitCode {
     let s = match Secenekler::try_parse() {
@@ -72,12 +76,22 @@ fn arguman_hatasi(tur: ErrorKind) -> &'static str {
 
 fn calistir(s: &Secenekler) -> Result<(), Hata> {
     let yollar = [&s.hg18, &s.hg19, &s.hg38];
+    let kapsam = if s.tum_diziler {
+        Kapsam::Tum
+    } else {
+        Kapsam::Ana
+    };
     // Her genom kendi iş parçacığında okunur.
-    let sonuclar: Vec<Result<Genom, Hata>> = thread::scope(|kapsam| {
+    let sonuclar: Vec<Result<Genom, Hata>> = thread::scope(|kapsam_is| {
         let isler: Vec<_> = SURUMLER
             .iter()
             .zip(yollar)
-            .map(|(&surum, yol)| (surum, kapsam.spawn(move || genom_oku(surum, yol))))
+            .map(|(&surum, yol)| {
+                (
+                    surum,
+                    kapsam_is.spawn(move || genom_oku(surum, yol, kapsam)),
+                )
+            })
             .collect();
         isler
             .into_iter()
@@ -97,7 +111,7 @@ fn calistir(s: &Secenekler) -> Result<(), Hata> {
     let genomlar: [Genom; 3] = genomlar
         .try_into()
         .map_err(|_| Hata::Pdf("üç genom bekleniyordu".into()))?;
-    let k = Karsilastirma { genomlar };
+    let k = Karsilastirma { genomlar, kapsam };
 
     let pdf = rapor::pdf(&k)?;
     yaz_atomik(&s.cikti, &pdf)?;
@@ -108,22 +122,22 @@ fn calistir(s: &Secenekler) -> Result<(), Hata> {
         let _ = writeln!(cikti, "{}", rapor::ozet(g));
     }
     let _ = writeln!(cikti, "Rapor yazıldı: {}", s.cikti.display());
+    // Uyarılar yalnız başarıdan sonra ve tek yerden yazılır: hata yolunda hiçbiri görünmez (spec 0003, R-7; plan R3).
+    let mut hata_akisi = std::io::stderr().lock();
+    for u in rapor::uyari_satirlari(&k) {
+        let _ = writeln!(hata_akisi, "Uyarı: {u}");
+    }
     Ok(())
 }
 
-fn genom_oku(surum: &'static str, yol: &Path) -> Result<Genom, Hata> {
+fn genom_oku(surum: &'static str, yol: &Path, kapsam: Kapsam) -> Result<Genom, Hata> {
     let diziler = girdi::dosya_oku(yol)?;
     let dosya = yol
         .file_name()
         .map(|a| a.to_string_lossy().into_owned())
         .unwrap_or_else(|| yol.display().to_string());
-    Genom::olustur(surum, dosya, &diziler).map_err(|e| match e {
-        // Mesajda kullanıcının verdiği yol görünsün.
-        Hata::KesinBazYok { .. } => Hata::KesinBazYok {
-            dosya: yol.display().to_string(),
-        },
-        diger => diger,
-    })
+    // Mesajda kullanıcının verdiği yol, raporda yalnız dosya adı görünür.
+    Genom::olustur(surum, dosya, &yol.display().to_string(), &diziler, kapsam)
 }
 
 /// Çıktıyı aynı klasörde geçici bir dosyaya yazıp yerine taşır: yarım PDF kalmaz (plan A-2).

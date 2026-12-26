@@ -3,6 +3,17 @@
 Birkaç baytlık, elle yazılmış FASTA örnekleri (`*.fa`). Bayt bayt korunurlar (`.gitattributes`:
 `tests/veri/** -text`; CRLF örneği CRLF kalır). Gerçek genom dosyası buraya girmez (`docs/security.md`).
 
+## Kapsam ve ad örnekleri (spec 0003)
+
+- `yan_diziler.fa` — ana kromozomlar (`chr1`, `chr2`) ve yan diziler (`chr1_random`, `chrUn_…`, `chr6_apd_hap1`).
+- `adlar_ucsc.fa`, `adlar_ensembl.fa`, `adlar_refseq.fa` — aynı içerik, üç ad biçimi (1, 2, X, Y, M + bir yan dizi).
+- `adlar_yabanci.fa` — ana kromozom sayılmayan adlar (`CHR1`, `chrx`, `NT_…`, `NC_000025.1`, `NC_+1`).
+- `adlar_m_eski.fa` — eski RefSeq mitokondri adı `NC_001807.4` (= M).
+- `tekrar_ayni.fa`, `tekrar_chr1_1.fa`, `tekrar_m_mt.fa` — aynı ana kromozom iki kez; `tekrar_yan.fa` — yan dizi iki kez (hata değil).
+- `ana_yok.fa` — hiç ana kromozom yok.
+
+Gerçek uzunlukta chr1 gereken örnekler (247–249 M baz) repoya girmez; `tests/kapsam.rs` çalışırken üretir.
+
 Çoğu gzip örneği testler çalışırken `flate2` ile üretilir (`tests/gzip.rs`, `src/girdi.rs` testleri).
 Tek istisna aşağıdaki dosyadır.
 

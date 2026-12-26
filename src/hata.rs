@@ -31,6 +31,28 @@ pub enum Hata {
     #[error("{dosya}: başlık satırı {sinir} baytı aşıyor; dosya bozuk")]
     UzunBaslik { dosya: String, sinir: usize },
 
+    #[error("{dosya}: kromozom {kromozom} dosyada iki kez: {ilk}, {ikinci}")]
+    TekrarKromozom {
+        dosya: String,
+        kromozom: &'static str,
+        ilk: String,
+        ikinci: String,
+    },
+
+    #[error(
+        "{dosya}: dosyada ana kromozom (1-22, X, Y, M) yok; dizi adları farklıysa bütün dizileri saymak için --tum-diziler seçeneğini kullanın"
+    )]
+    AnaKromozomYok { dosya: String },
+
+    #[error(
+        "{dosya}: {beklenen} yerine {gorunen} dosyası verilmiş (kromozom 1 uzunluğu {gorunen} ile aynı); sıra hg18 hg19 hg38 olmalı"
+    )]
+    SurumKarisik {
+        dosya: String,
+        beklenen: &'static str,
+        gorunen: &'static str,
+    },
+
     #[error("{dosya}: dosyada hiç A/T/G/C bazı yok; oran hesaplanamaz")]
     KesinBazYok { dosya: String },
 
