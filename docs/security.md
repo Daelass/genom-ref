@@ -34,6 +34,11 @@
   veya genel tarif kullanılır. Makineye özgü bilgi gitignore'lu `yerel.md`'de durur.
 - Kişisel sayılmayan adresler: `noreply` adresleri ve standartta ayrılmış test alanları (RFC 2606/6761); yazı tipi
   lisans dosyası tek dosya istisnasıdır. `araclar/gizlilik-tara` bunu her `scripts/check`'te (fast ve full) denetler.
+- Taranan yol biçimleri (spec 0007): ayraçsız yol da yoldur (`/home/<ad>` satır sonunda ya da tırnak, boşluk, `)`
+  önünde); Windows kullanıcı yolu harf duyarsız ve her ayraçla aranır (`c:\users\<ad>`, JSON'daki `C:\\Users\\<ad>`,
+  `C:/Users/<ad>`); git'in izlediği her sembolik bağın hedefi de aynı kalıplarla denetlenir (commit'e giden index
+  hedefi ve çalışma ağacındaki hedef). `~/…`, `$HOME` ve düz metindeki adlar kalıpla yakalanmaz, gözden geçirmede
+  aranır.
 - Commit yazarı ve committer GitHub `noreply` adresidir (`git config user.email`).
 - Genel kalıpla yakalanamayanlar gözden geçirmede elle aranır: bilgisayar adı, gerçek ad, ikili dosyalar
   (`git grep -I` onları atlar).

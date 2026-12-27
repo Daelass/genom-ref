@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# araclar/gizlilik-tara — git'in izlediği dosyalarda kişisel yerel yol ve kişisel e-posta arar
-# (spec 0004, R-5/R-6; plan 0004).
+# araclar/gizlilik-tara — git'in izlediği dosyalarda ve sembolik bağ hedeflerinde kişisel yerel yol ve kişisel
+# e-posta arar (spec 0004, R-5/R-6; spec 0007, CB-1…CB-3).
 #
 # Kullanım: araclar/gizlilik-tara [repo-kökü]   (varsayılan: bu betiğin bulunduğu repo)
 # Çıkış: 0 temiz (sessiz) · 1 ihlal (her ihlal için yalnız `dosya:satır`; eşleşen metin hiçbir akışa
@@ -21,21 +21,26 @@ ust=$(cd "$ust" 2>/dev/null && pwd -P) || hata "git çalıştırılamadı"
 # İki yol da fiziksel: sembolik bağlı kök yanlış kırmızı vermez (A-1).
 [ "$ust" = "$kok" ] || hata "kök bir git reposunun kökü değil"
 
-# Yerel yol: /home/<ad>/, /Users/<ad>/, <sürücü>:\Users\<ad>\ — `<ad>` yer tutucusu eşleşmez.
-YOL='/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\'
+# Yerel yol: /home/<ad>, /Users/<ad> (harf duyarlı) ve <sürücü>:\Users\<ad> (harf duyarsız; ayraç \, \\ veya /);
+# sonda ayraç gerekmez, ad biter bitmez yol sayılır (spec 0007). `<ad>` yer tutucusu eşleşmez: `<` ad karakteri değil.
+UNIX='/(home|Users)/[A-Za-z0-9._-]+([^A-Za-z0-9._-]|$)'
+WIN='[A-Za-z]:(\\\\|\\|/)users(\\\\|\\|/)[A-Za-z0-9._-]+([^A-Za-z0-9._-]|$)'
 EPOSTA='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
 # Yazı tipi yazarlarının adresleri lisansın parçası (R-5, tek dosya istisnası).
 HARIC=(':!fonts/LICENSE.txt')
 
 gecici=$(mktemp) || hata "geçici dosya açılamadı"
 hatalar=$(mktemp) || { rm -f "$gecici"; hata "geçici dosya açılamadı"; }
-trap 'rm -f "$gecici" "$hatalar"' EXIT
+liste=$(mktemp) || { rm -f "$gecici" "$hatalar"; hata "geçici dosya açılamadı"; }
+hedef_dosya=$(mktemp) || { rm -f "$gecici" "$hatalar" "$liste"; hata "geçici dosya açılamadı"; }
+# Her çıktının kendi dosyası: döngünün okuduğu liste hiçbir komutla kesilmez (plan 0007 A-1).
+trap 'rm -f "$gecici" "$hatalar" "$liste" "$hedef_dosya"' EXIT
 
 # git grep: 0 eşleşme var, 1 yok, başka her değer hata (round 2 M-1). Okunamayan dosyada git grep yine 1
 # döner ve yalnız stderr'e yazar: stderr boş değilse de tarama yapılamamıştır (review round 1 L-1).
 tara() {
-  local tur=$1 kalip=$2 rc
-  git -C "$kok" grep -I -z -n -o -E -e "$kalip" -- . "${HARIC[@]}" >"$gecici" 2>"$hatalar"
+  local tur=$1 kalip=$2 secenek=${3:-} rc
+  git -C "$kok" grep -I -z -n -o -E $secenek -e "$kalip" -- . "${HARIC[@]}" >"$gecici" 2>"$hatalar"
   rc=$?
   case $rc in
     0 | 1) ;;
@@ -63,7 +68,47 @@ muaf() {
   return 1
 }
 
-ihlaller=$( { tara yol "$YOL" && tara eposta "$EPOSTA"; } | sort -u) || hata "tarama tamamlanamadı"
+# Hedef kişisel yol mu? Windows kalıbı harf duyarsız; `nocasematch` yalnız o karşılaştırma için açık (plan R3).
+kisisel_hedef() {
+  local h=$1 sonuc=1
+  [[ $h =~ $UNIX ]] && return 0
+  shopt -s nocasematch
+  [[ $h =~ $WIN ]] && sonuc=0
+  shopt -u nocasematch
+  return $sonuc
+}
+
+# Sembolik bağlar (CB-3): git grep onları taramaz. Hedef, commit'e giden index blob'undan okunur (kip 120000,
+# çalışma ağacı ne olursa olsun); çalışma ağacında bağ olan her izlenen yol da `readlink` ile denetlenir
+# (plan 0007 round 1 M-1, I-2). Her git hatası ve okunamayan bağ çıkış 2'dir; hedef hiçbir akışa basılmaz.
+baglar() {
+  local rc kayit bilgi yol kip oid hedef
+  git -C "$kok" ls-files -s -z >"$liste" 2>"$hatalar"
+  rc=$?
+  [ $rc -eq 0 ] || hata "git çalıştırılamadı"
+  [ -s "$hatalar" ] && hata "git bazı dosyaları okuyamadı"
+  while IFS= read -r -d '' kayit; do
+    bilgi=${kayit%%$'\t'*}
+    yol=${kayit#*$'\t'}
+    kip=${bilgi%% *}
+    oid=${bilgi#* }
+    oid=${oid%% *}
+    if [ "$kip" = 120000 ]; then
+      git -C "$kok" cat-file blob "$oid" >"$hedef_dosya" 2>"$hatalar" || hata "git bağı okuyamadı"
+      [ -s "$hatalar" ] && hata "git bağı okuyamadı"
+      hedef=$(<"$hedef_dosya")
+      kisisel_hedef "$hedef" && printf '%s:1\n' "$yol"
+    fi
+    if [ -L "$kok/$yol" ]; then
+      hedef=$(readlink -- "$kok/$yol" 2>/dev/null) || hata "bağ okunamadı"
+      kisisel_hedef "$hedef" && printf '%s:1\n' "$yol"
+    fi
+  done <"$liste"
+  return 0
+}
+
+ihlaller=$( { tara yol "$UNIX" && tara yol "$WIN" -i && tara eposta "$EPOSTA" && baglar; } | sort -u) ||
+  hata "tarama tamamlanamadı"
 
 if [ -n "$ihlaller" ]; then
   printf '%s\n' "$ihlaller"

@@ -173,3 +173,135 @@ fn ac7_yerel_yol_yok() {
         .unwrap();
     assert!(c.success(), "yerel.md gitignore'lu olmalı");
 }
+
+// ---- spec 0007: kör noktalar (CB-1…CB-4, PB-3) ----
+
+#[test]
+fn cb1_ayracsiz_yol_kirmizi() {
+    let ev = concat!("/ho", "me/ali");
+    let mac = concat!("/Us", "ers/ali");
+    let metin = format!(
+        "{ev}\n\"{ev}\"\n({mac})\nyol {ev} burada\n{mac},x\n{ev}:x\nyer tutucu /home/<ad> ve /home/ ve /Users/<ad>\n"
+    );
+    kirmizi(
+        &[("a.md", &metin)],
+        &["a.md:1", "a.md:2", "a.md:3", "a.md:4", "a.md:5", "a.md:6"],
+        &[ev, mac],
+    );
+}
+
+#[test]
+fn cb2_windows_harf_duyarsiz_kirmizi() {
+    let kucuk = concat!("c:", "\\us", "ers\\ali");
+    let json = concat!("C:", "\\\\Us", "ers\\\\ali\\\\x");
+    let ileri = concat!("C:", "/Us", "ers/ali");
+    let buyuk = concat!("D:", "\\US", "ERS\\ali\\");
+    let duz = concat!("C:", "\\Us", "ers\\ali");
+    let metin = format!(
+        "{kucuk}\n\"{json}\"\n{ileri}\n{buyuk}\n({duz})\nyer tutucu C:\\Users\\<ad> ve C:\\\\Users\\\\<ad>\n"
+    );
+    kirmizi(
+        &[("w.json", &metin)],
+        &["w.json:1", "w.json:2", "w.json:3", "w.json:4", "w.json:5"],
+        &[kucuk, json, ileri, buyuk, duz],
+    );
+}
+
+#[cfg(unix)]
+fn bagla(k: &Path, hedef: &str, ad: &str) {
+    std::os::unix::fs::symlink(hedef, k.join(ad)).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn cb3_sembolik_bag_kirmizi() {
+    let ev = concat!("/ho", "me/ali");
+    let win = concat!("c:", "\\us", "ers\\ali");
+    // Standart yazılış: `users` küçük harf olmadığından yalnız `nocasematch` ile eşleşir (review L-1).
+    let winbuyuk = concat!("C:", "\\Us", "ers\\ali");
+    let r = repo(&[("temiz.md", "temiz\n")]);
+    bagla(r.path(), ev, "ev");
+    bagla(r.path(), win, "win");
+    bagla(r.path(), winbuyuk, "winbuyuk");
+    bagla(r.path(), "../veri", "goreli");
+    bagla(r.path(), "/usr/share/x", "sistem");
+    git(r.path(), &["add", "-A"]);
+    let s = tara(r.path());
+    assert_eq!(s.kod, 1, "{:?} {:?}", s.stdout, s.stderr);
+    assert_eq!(
+        s.stdout.lines().collect::<Vec<_>>(),
+        ["ev:1", "win:1", "winbuyuk:1"]
+    );
+    for m in [ev, win, winbuyuk] {
+        assert!(
+            !s.stdout.contains(m) && !s.stderr.contains(m),
+            "sızan metin çıktıda"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn cb3_bag_agacta_degisse_de_kirmizi() {
+    // Git bağı index'te izler; çalışma ağacı ne olursa olsun commit'e giden hedef denetlenir (plan round 1 M-1, I-2).
+    let ev = concat!("/ho", "me/ali");
+    let r = repo(&[("duz", "temiz\n")]);
+    bagla(r.path(), ev, "silinen");
+    bagla(r.path(), ev, "dosyalasan");
+    git(r.path(), &["add", "-A"]);
+    fs::remove_file(r.path().join("silinen")).unwrap();
+    fs::remove_file(r.path().join("dosyalasan")).unwrap();
+    fs::write(r.path().join("dosyalasan"), "merhaba\n").unwrap();
+    // Index'te düz dosya, ağaçta kişisel hedefli bağ.
+    fs::remove_file(r.path().join("duz")).unwrap();
+    bagla(r.path(), ev, "duz");
+    let s = tara(r.path());
+    assert_eq!(s.kod, 1, "{:?} {:?}", s.stdout, s.stderr);
+    assert_eq!(
+        s.stdout.lines().collect::<Vec<_>>(),
+        ["dosyalasan:1", "duz:1", "silinen:1"]
+    );
+    assert!(!s.stdout.contains(ev) && !s.stderr.contains(ev));
+}
+
+#[cfg(unix)]
+#[test]
+fn pb3_bag_blobu_okunamazsa_hata() {
+    // Bağın blob'u okunamazsa tarama yapılamamıştır: çıkış 2, hedef hiçbir akışta yok (plan A-2).
+    let ev = concat!("/ho", "me/ali");
+    let r = repo(&[("a.md", "temiz\n")]);
+    bagla(r.path(), ev, "bag");
+    git(r.path(), &["add", "-A"]);
+    let c = Command::new("git")
+        .arg("-C")
+        .arg(r.path())
+        .args(["ls-files", "-s", "bag"])
+        .output()
+        .unwrap();
+    let satir = String::from_utf8(c.stdout).unwrap();
+    let oid = satir.split_whitespace().nth(1).unwrap().to_string();
+    let obje = r
+        .path()
+        .join(".git/objects")
+        .join(&oid[..2])
+        .join(&oid[2..]);
+    fs::remove_file(obje).unwrap();
+    // Bağ çalışma ağacından da kalkar: hedef yalnız index'te.
+    fs::remove_file(r.path().join("bag")).unwrap();
+    let s = tara(r.path());
+    assert_eq!((s.kod, s.stdout.as_str()), (2, ""), "{:?}", s.stderr);
+    assert!(!s.stderr.contains(ev), "sızan metin çıktıda");
+}
+
+#[test]
+fn cb4_guvenlik_belgesi_kaliplari() {
+    let belge = fs::read_to_string(kok().join("docs/security.md")).unwrap();
+    for m in [
+        "ayraçsız",
+        "harf duyarsız",
+        "C:\\\\Users\\\\<ad>",
+        "sembolik bağ",
+    ] {
+        assert!(belge.contains(m), "docs/security.md şunu saymıyor: {m}");
+    }
+}
