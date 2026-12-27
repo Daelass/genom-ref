@@ -17,7 +17,7 @@
 
 ## Language & framework versions
 - Rust **1.93 stable**, edition **2024**; `rust-toolchain.toml` ile sabitlenir (`rustfmt`, `clippy` bileşenleri).
-- Crate'ler: `clap` 4 (derive) · `flate2` (`MultiGzDecoder`) · `memchr` · `krilla` + `krilla-svg` + `usvg` (PDF) ·
+- Crate'ler: `clap` 4 (derive) · `flate2` (`MultiGzDecoder`) · `memchr` · `krilla` (PDF) ·
   `thiserror` (hata). Test: `assert_cmd`, `tempfile`, `lopdf` (dev-dependency). Sürümler `Cargo.lock` ile sabit,
   `Cargo.lock` commit'lenir.
 - Yazı tipi: Liberation Sans (SIL OFL 1.1), `fonts/` altında lisans dosyasıyla.
@@ -59,4 +59,4 @@
 - `cargo clippy --all-targets --locked -- -D warnings` — her uyarı hatadır.
 - `#![forbid(unsafe_code)]` — derleyici.
 - `Cargo.lock` + `--locked` — bağımlılık sürümleri.
-(Hepsi walking skeleton ile `scripts/check.conf`'ta etkinleşir.)
+(`fmt` ve `clippy`, `scripts/check.conf`'ta ayrı adımdır; `--locked` cargo'nun `lint` ve test adımlarında kullanılır.)

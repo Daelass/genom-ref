@@ -36,8 +36,7 @@ cli (main.rs) ──► karsilastirma ──► sayim
 2. `rapor`, `girdi`'yi çağırmaz ve hesap yapmaz (oranlar `karsilastirma` modelinden hazır gelir).
 3. `girdi`, `rapor` veya `karsilastirma`'yı bilmez.
 4. `clap` yalnız `cli`'de (`src/main.rs`) kullanılır.
-Bir mimari testi (`tests/` altında, kaynak dosyalarındaki `use` satırlarını tarayan) bu kuralları doğrular —
-walking skeleton ile eklenir.
+`tests/mimari.rs`, kaynak dosyalarındaki `use` satırlarını tarayarak bu kuralları doğrular.
 
 ## Deliberately out of scope
 - `.2bit` ve BAM/VCF girdileri; dört veya daha fazla genom; ağdan indirme.
