@@ -1,4 +1,4 @@
-//! Bağımlılık denetimi `araclar/bagimlilik-denetle` ve `deny.toml` (spec 0009).
+//! Bağımlılık denetimi `araclar/bagimlilik-denetle` ve `deny.toml` (spec 0009, 0010).
 //!
 //! Ağsızdır: gerçek cargo-deny yerine PATH'e sahte bir `cargo-deny` konur. PATH her komutta açıkça kurulur, yerelde
 //! kurulu gerçek araç bulunmaz (plan A-3). Lisans, RustSec ve kaynak kurallarının (CB-1…CB-4) kanıtı ağ ister:
@@ -59,16 +59,53 @@ fn cb5_sabit_surum_ve_bayraklar() {
     assert_eq!(c.status.code(), Some(0), "{c:?}");
     assert_eq!(
         yazilan_args(d.path()).expect("check çağrılmadı"),
-        [
-            "--locked",
-            "check",
-            "-W",
-            "unmaintained",
-            "-W",
-            "notice",
-            "-W",
-            "unsound"
-        ]
+        ["--locked", "check", "-W", "unmaintained", "-W", "notice"]
+    );
+}
+
+/// Spec 0010 CB-1: `unsound` uyarıya çevrilmez ve deny.toml'da kapsamdadır; ikisi birlikte onu kırmızı yapar.
+#[test]
+fn cb1_unsound_uyariya_cevrilmez() {
+    let d = sahte_arac(SURUM);
+    let c = denetle(&format!("{}:{TABAN_PATH}", d.path().display()));
+    assert_eq!(c.status.code(), Some(0), "{c:?}");
+    let args = yazilan_args(d.path()).expect("check çağrılmadı");
+    assert!(!args.iter().any(|a| a.contains("unsound")), "{args:?}");
+
+    let toml = oku("deny.toml");
+    let bas = toml.find("\n[advisories]").expect("[advisories]");
+    let bolum = &toml[bas + 1..];
+    let bolum = &bolum[..bolum[1..].find("\n[").map_or(bolum.len(), |i| i + 1)];
+    assert!(
+        bolum.lines().any(|l| l.trim() == r#"unsound = "all""#),
+        "{bolum}"
+    );
+}
+
+/// Spec 0010 CB-2: belge `unsound`'u kırmızı listesinde sayar; uyarı cümlesinde geçmez (A-1).
+#[test]
+fn cb2_belge_unsound_kirmizi() {
+    let belge = oku("docs/security.md");
+    let bas = belge.find("## Dependencies").expect("Dependencies");
+    let bolum = &belge[bas..];
+    let bolum = &bolum[..bolum[3..].find("\n## ").map_or(bolum.len(), |i| i + 3)];
+    let duz = bolum.split_whitespace().collect::<Vec<_>>().join(" ");
+
+    let kirmizi = duz
+        .split(". ")
+        .flat_map(|c| c.split("; "))
+        .find(|c| c.contains("kırmızıdır"))
+        .expect("kırmızı cümlesi");
+    assert!(kirmizi.contains("unsound"), "{kirmizi}");
+    let uyari = duz
+        .split(". ")
+        .flat_map(|c| c.split("; "))
+        .find(|c| c.contains("uyarıdır") && c.contains("notice"))
+        .expect("uyarı cümlesi");
+    assert!(!uyari.contains("unsound"), "{uyari}");
+    assert!(
+        !duz.contains("notice ve unsound kayıtları uyarıdır"),
+        "{duz}"
     );
 }
 

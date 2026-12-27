@@ -25,6 +25,3 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   commit'leri tutar — en güvenlisi temiz geçmişten yeni bir repo açıp onu public yapmak (eskisi arşivlenir/silinir)
   ya da GitHub Support'tan temizleme istemek; 6) GitHub Settings → Emails: "Keep my email addresses private" ve
   "Block command line pushes that expose my email" — Deferred by: Daelass, 2026-12-26, public'e geçişten önce yapılacak
-- **B-7** — RustSec `unsound` kayıtları kırmızı mı olmalı? Spec 0009 (G-2) yalnız açık ve yanked'ı kırmızı sayar; `unsound`
-  bugün uyarıdır (`araclar/bagimlilik-denetle`, `-W unsound`) — Source: spec 0009, plan R2 (`deny.toml` `[advisories]`) — Severity: Low
-  — Recommendation: kullanıcı karar verir; kırmızı olacaksa küçük bir spec ile `-W unsound` kaldırılır — Deferred by: auto, 2026-12-27, spec 0009'un G-2 kararı dışında; karar insanın

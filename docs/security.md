@@ -56,8 +56,8 @@ Yok — yerel, tek kullanıcılı komut satırı aracı; kimlik doğrulama veya 
 - Bağımlılık denetimi (cargo-deny 0.22.3, kurallar `deny.toml`'da: lisans, RustSec, kaynak yalnız crates.io, kopya
   sürüm uyarı) ağ okuduğu için `check`'e girmez. CI'da her push ve PR'da `deny` işi olarak, her sürüm öncesi elle
   `araclar/bagimlilik-denetle` ile çalışır; ikisi aynı komut ve aynı sürümdür. Kurulum:
-  `cargo install --locked cargo-deny@0.22.3` (ya da GitHub Releases'teki 0.22.3 arşivi). RustSec açığı ve geri
-  çekilmiş sürüm kırmızıdır; bakımı bırakılmış, notice ve unsound kayıtları uyarıdır (spec 0009).
+  `cargo install --locked cargo-deny@0.22.3` (ya da GitHub Releases'teki 0.22.3 arşivi). RustSec açığı, `unsound` kaydı
+  ve geri çekilmiş sürüm kırmızıdır; bakımı bırakılmış ve notice kayıtları uyarıdır (spec 0009, 0010).
 - `Cargo.lock` commit'lenir; derleme ve test `--locked` ile.
 - `unsafe` yasak (`#![forbid(unsafe_code)]`).
 

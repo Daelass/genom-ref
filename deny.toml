@@ -16,7 +16,8 @@ targets = [
 version = 2
 # Açık (vulnerability) kayıtları v2'de her zaman hatadır; geri çekilmiş sürüm de hata (CB-2).
 yanked = "deny"
-# Bakımı bırakılmış ve unsound kayıtları kapsamda; komut satırındaki -W onları uyarıya çevirir (G-2, plan R2).
+# Bakımı bırakılmış ve unsound kayıtları kapsamda. unsound kırmızıdır (spec 0010); yalnız unmaintained komut satırındaki
+# -W ile uyarıya çevrilir (0009/G-2).
 unmaintained = "all"
 unsound = "all"
 

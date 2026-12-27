@@ -1,7 +1,7 @@
 #!/bin/sh
 # araclar/bagimlilik-denetle — bağımlılık denetimi: lisans, RustSec, kaynak, kopya sürüm (spec 0009).
 # CI'ın `deny` işi ve sürüm öncesi elle çalıştırma aynı komuttur (CB-5). Ağ okur; `scripts/check`'e girmez (PB-1).
-# Kurallar repo kökündeki deny.toml'da. Bakımı bırakılmış, notice ve unsound kayıtları uyarıdır (G-2, plan R2).
+# Kurallar repo kökündeki deny.toml'da. Bakımı bırakılmış ve notice kayıtları uyarıdır; unsound kırmızıdır (spec 0010).
 #
 # Kurulum: cargo install --locked cargo-deny@0.22.3   (ya da GitHub Releases'teki 0.22.3 arşivi)
 # Çıkış: cargo-deny'ın kodu (0 temiz; sıfırdan farklı ihlal, bit maskesi: advisories 1, bans 2, licenses 4,
@@ -22,4 +22,4 @@ bulunan=$(cargo-deny --version 2>/dev/null) || hata "cargo-deny --version çalı
   || hata "cargo-deny $SURUM gerekli, bulunan: '$bulunan' (G-1: CI ile aynı sürüm)"
 
 cd "$(dirname "$0")/.." || hata "repo kökü açılamadı"
-exec cargo-deny --locked check -W unmaintained -W notice -W unsound
+exec cargo-deny --locked check -W unmaintained -W notice
