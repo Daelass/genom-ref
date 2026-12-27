@@ -31,7 +31,7 @@
 ## What must be tested
 - Her iş kuralı BR-1…BR-8 en az bir testle (birim veya entegrasyon).
 - `docs/conventions.md` "Known traps" maddelerinden test edilebilenler: çok parçalı gzip, `\r\n`, küçük harf.
-- Yasak bağımlılıklar (`docs/architecture.md`): kaynak `use` satırlarını tarayan bir mimari testi.
+- Yasak bağımlılıklar (`docs/architecture.md`): yorum dışındaki kaynak satırlarında yasak adları arayan bir mimari testi.
 - Uçtan uca CLI: küçük örneklerle başarı (çıkış 0, PDF `%PDF-` ile başlar, `lopdf` ile açılır, beklenen sürüm
   adlarını ve yüzdeleri içerir) ve hata (çıkış 1, Türkçe `Hata:` mesajı).
 - Türkçe sayı biçimi (binlik nokta, ondalık virgül).

@@ -58,5 +58,10 @@ Kuralların tamamı: [docs/domain.md](docs/domain.md).
 
 ## Lisans
 
-Kod, tercihinize göre [MIT](LICENSE-MIT) veya [Apache-2.0](LICENSE-APACHE) lisansıyla kullanılabilir. Gömülü
-Liberation Sans yazı tipi SIL OFL 1.1 lisanslıdır ([fonts/LICENSE.txt](fonts/LICENSE.txt)).
+genom-ref'in kendi kodu ve belgeleri, tercihinize göre [MIT](LICENSE-MIT) veya [Apache-2.0](LICENSE-APACHE) lisansıyla
+kullanılabilir. Repodaki üçüncü taraf içerik kendi lisansındadır:
+
+- [ANEW](https://github.com/engindemirog/ai-native-engineering-workspace) v2.6.0 şablonundan gelen süreç dosyaları
+  (`scripts/`, `workflows/`, `prompts/`, `adapters/`, `.claude/` ile `docs/` ve `specs/` altındaki şablon dosyaları):
+  MIT, © 2026 Engin Demiroğ ([LICENSE-ANEW](LICENSE-ANEW)).
+- Gömülü Liberation Sans yazı tipi: SIL OFL 1.1 ([fonts/LICENSE.txt](fonts/LICENSE.txt)).
