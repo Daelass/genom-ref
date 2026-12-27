@@ -305,3 +305,132 @@ fn cb4_guvenlik_belgesi_kaliplari() {
         assert!(belge.contains(m), "docs/security.md şunu saymıyor: {m}");
     }
 }
+
+// ---- spec 0008: commit'e giden index kopyası da taranır (CB-1…CB-3, PB-2, PB-3) ----
+
+/// Dosyaları index'e ekler, sonra çalışma ağacında `sonra` içeriğine çevirir (`None`: siler).
+fn index_kirli(r: &Path, dosyalar: &[(&str, &str, Option<&str>)]) {
+    for (ad, once, _) in dosyalar {
+        let yol = r.join(ad);
+        fs::create_dir_all(yol.parent().unwrap()).unwrap();
+        fs::write(&yol, once).unwrap();
+    }
+    git(r, &["add", "-A"]);
+    for (ad, _, sonra) in dosyalar {
+        match sonra {
+            Some(m) => fs::write(r.join(ad), m).unwrap(),
+            None => fs::remove_file(r.join(ad)).unwrap(),
+        }
+    }
+}
+
+#[test]
+fn cb1_index_kopyasi_kirmizi() {
+    let ev = concat!("/ho", "me/ali");
+    let win = concat!("C:", "\\Us", "ers\\ali");
+    let eposta = concat!("kisi", "@", "ornek.com");
+    let a = format!("x\n{ev}\n");
+    let b = format!("{ev}\n");
+    let c = format!("{eposta}\n");
+    let g = format!("{win}\n");
+    let r = repo(&[("temiz.md", "temiz\n")]);
+    index_kirli(
+        r.path(),
+        &[
+            ("a.md", &a, Some("x\ntemiz\n")),
+            ("b.md", &b, None),
+            ("c.md", &c, Some("temiz\n")),
+            ("g.md", &g, Some("temiz\n")),
+        ],
+    );
+    let s = tara(r.path());
+    assert_eq!(s.kod, 1, "{:?} {:?}", s.stdout, s.stderr);
+    assert_eq!(
+        s.stdout.lines().collect::<Vec<_>>(),
+        ["a.md:2", "b.md:1", "c.md:1", "g.md:1"]
+    );
+    for m in [ev, win, eposta] {
+        assert!(
+            !s.stdout.contains(m) && !s.stderr.contains(m),
+            "sızan metin çıktıda"
+        );
+    }
+}
+
+#[test]
+fn cb2_agac_kopyasi_ve_tekrar() {
+    let ev = concat!("/ho", "me/ali");
+    let kirli = format!("{ev}\n");
+    let r = repo(&[("temiz.md", "temiz\n")]);
+    index_kirli(
+        r.path(),
+        &[
+            // Index temiz, çalışma ağacı kirli (eklenmemiş değişiklik).
+            ("d.md", "temiz\n", Some(&kirli)),
+            // İki kopyada aynı satırda kirli: tek satır.
+            ("e.md", &kirli, Some(&kirli)),
+            // İki kopyada farklı satırlarda kirli: iki gerçek konum (G-2).
+            ("f.md", &kirli, Some(&format!("x\n{ev}\n"))),
+        ],
+    );
+    let s = tara(r.path());
+    assert_eq!(s.kod, 1, "{:?} {:?}", s.stdout, s.stderr);
+    assert_eq!(
+        s.stdout.lines().collect::<Vec<_>>(),
+        ["d.md:1", "e.md:1", "f.md:1", "f.md:2"]
+    );
+}
+
+#[test]
+fn cb3_guvenlik_belgesi_index() {
+    let belge = fs::read_to_string(kok().join("docs/security.md")).unwrap();
+    assert!(
+        belge.contains("commit'e giden index kopyası"),
+        "docs/security.md index taramasını söylemiyor"
+    );
+}
+
+#[test]
+fn pb2_index_istisnalari_yesil() {
+    let ev = concat!("/ho", "me/ali/");
+    let lisans = format!("{ev}\n");
+    let ikili = format!("a\0b\n{ev}\n");
+    let r = repo(&[("temiz.md", "temiz\n")]);
+    index_kirli(
+        r.path(),
+        &[
+            ("fonts/LICENSE.txt", &lisans, Some("temiz\n")),
+            ("veri.bin", &ikili, Some("a\0b\n")),
+        ],
+    );
+    let s = tara(r.path());
+    assert_eq!((s.kod, s.stdout.as_str()), (0, ""), "{:?}", s.stderr);
+}
+
+#[test]
+fn pb3_index_blobu_okunamazsa_hata() {
+    // Çalışma ağacı temiz ve okunur; yalnız index kopyası okunamaz: tarama yapılamamıştır (PB-3).
+    let r = repo(&[("a.md", "temiz\n")]);
+    let c = Command::new("git")
+        .arg("-C")
+        .arg(r.path())
+        .args(["ls-files", "-s", "a.md"])
+        .output()
+        .unwrap();
+    let satir = String::from_utf8(c.stdout).unwrap();
+    let oid = satir.split_whitespace().nth(1).unwrap().to_string();
+    fs::remove_file(
+        r.path()
+            .join(".git/objects")
+            .join(&oid[..2])
+            .join(&oid[2..]),
+    )
+    .unwrap();
+    let s = tara(r.path());
+    assert_eq!((s.kod, s.stdout.as_str()), (2, ""), "{:?}", s.stderr);
+    assert!(
+        !s.stderr.contains(&oid) && !s.stderr.contains("a.md"),
+        "{:?}",
+        s.stderr
+    );
+}

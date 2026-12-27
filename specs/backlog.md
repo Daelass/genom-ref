@@ -27,8 +27,3 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   commit'leri tutar — en güvenlisi temiz geçmişten yeni bir repo açıp onu public yapmak (eskisi arşivlenir/silinir)
   ya da GitHub Support'tan temizleme istemek; 6) GitHub Settings → Emails: "Keep my email addresses private" ve
   "Block command line pushes that expose my email" — Deferred by: Daelass, 2026-12-26, public'e geçişten önce yapılacak
-- **B-6** — Gizlilik taraması düz dosyalarda çalışma ağacını okuyor, index'i değil: index'e kişisel yolla eklenip yalnız
-  çalışma ağacında düzeltilen dosya yeşil görünür, commit'e kirli içerik girer — Source: spec 0007, plan check round 2
-  (`araclar/gizlilik-tara:38`) — Severity: Low
-  — Recommendation: staged içeriği de tara (`git grep --cached`), çıktı sözleşmesi aynı — Deferred by: auto,
-  2026-12-27, 0004'ten kalan davranış, 0007'nin kapsamı dışında; CI temiz checkout'ta çalışır

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# araclar/gizlilik-tara — git'in izlediği dosyalarda ve sembolik bağ hedeflerinde kişisel yerel yol ve kişisel
-# e-posta arar (spec 0004, R-5/R-6; spec 0007, CB-1…CB-3).
+# araclar/gizlilik-tara — git'in izlediği dosyalarda (çalışma ağacı ve commit'e giden index kopyası) ve sembolik
+# bağ hedeflerinde kişisel yerel yol ve kişisel e-posta arar (spec 0004, R-5/R-6; spec 0007; spec 0008).
 #
 # Kullanım: araclar/gizlilik-tara [repo-kökü]   (varsayılan: bu betiğin bulunduğu repo)
 # Çıkış: 0 temiz (sessiz) · 1 ihlal (her ihlal için yalnız `dosya:satır`; eşleşen metin hiçbir akışa
@@ -107,7 +107,16 @@ baglar() {
   return 0
 }
 
-ihlaller=$( { tara yol "$UNIX" && tara yol "$WIN" -i && tara eposta "$EPOSTA" && baglar; } | sort -u) ||
+# Düz dosyalar iki kopyada taranır: çalışma ağacı ve commit'e giden index (`--cached`; spec 0008). Okunamayan index
+# blob'u git grep'te stderr'e düşer, `tara` onu çıkış 2 yapar. Aynı `dosya:satır` iki kopyada çıkarsa `sort -u` siler.
+kopyalar() {
+  local k
+  for k in "" --cached; do
+    tara yol "$UNIX" "$k" && tara yol "$WIN" "-i $k" && tara eposta "$EPOSTA" "$k" || return
+  done
+}
+
+ihlaller=$( { kopyalar && baglar; } | sort -u) ||
   hata "tarama tamamlanamadı"
 
 if [ -n "$ihlaller" ]; then

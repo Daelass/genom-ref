@@ -39,6 +39,8 @@
   `C:/Users/<ad>`); git'in izlediği her sembolik bağın hedefi de aynı kalıplarla denetlenir (commit'e giden index
   hedefi ve çalışma ağacındaki hedef). `~/…`, `$HOME` ve düz metindeki adlar kalıpla yakalanmaz, gözden geçirmede
   aranır.
+- Düz dosyalar iki kopyada taranır (spec 0008): çalışma ağacı ve commit'e giden index kopyası. `git add` edildikten
+  sonra yalnız çalışma ağacında düzeltilen kişisel yol da kırmızıdır; düzeltme `git add` ile index'e de alınmalıdır.
 - Commit yazarı ve committer GitHub `noreply` adresidir (`git config user.email`).
 - Genel kalıpla yakalanamayanlar gözden geçirmede elle aranır: bilgisayar adı, gerçek ad, ikili dosyalar
   (`git grep -I` onları atlar).
