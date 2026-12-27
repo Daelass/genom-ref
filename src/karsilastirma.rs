@@ -221,6 +221,20 @@ impl Karsilastirma {
         let deger = |g: &Genom| g.kromozom_oranlari[kromozom].map(|o| o[oran.sira()]);
         Some(deger(&self.genomlar[2])? - deger(&self.genomlar[0])?)
     }
+
+    /// Genom genelinde sürümün oranı − hg18'in oranı (yüzde puan), yuvarlanmamış; `surum` 1 (hg19) veya 2 (hg38)
+    /// (spec 0006, R-4).
+    pub fn degisim(&self, surum: usize, oran: Oran) -> f64 {
+        self.genomlar[surum].oranlar()[oran.sira()] - self.genomlar[0].oranlar()[oran.sira()]
+    }
+}
+
+impl Genom {
+    /// Genom genelinde A, T, G, C ve GC yüzdeleri, `ORANLAR` sırasıyla (1. sayfadaki değerler; spec 0006, R-2).
+    pub fn oranlar(&self) -> [f64; 5] {
+        let [a, t, g, c] = self.yuzdeler;
+        [a, t, g, c, self.gc]
+    }
 }
 
 #[cfg(test)]
@@ -318,6 +332,30 @@ mod testler {
         assert_eq!(k.kromozom_farki(23, Oran::T), None, "hg18'de değer yok");
         assert_eq!(k.kromozom_farki(24, Oran::A), None);
         assert_eq!(ORANLAR.map(Oran::ad), ["A", "T", "G", "C", "GC"]);
+    }
+
+    #[test]
+    fn genel_oranlar_ve_degisim() {
+        // Spec 0006, R-2/R-4: oranlar 1. sayfanın değerleri; değişim sürüm − hg18, yuvarlanmamış.
+        let g18 = olustur("hg18", &[dizi("chr1", 4, 2, 4, 4, 0)], Kapsam::Ana).unwrap();
+        let g19 = olustur("hg19", &[dizi("chr1", 2, 2, 1, 1, 0)], Kapsam::Ana).unwrap();
+        let g38 = olustur("hg38", &[dizi("chr1", 4, 2, 4, 4, 7)], Kapsam::Ana).unwrap();
+        let [a, t, g, c] = g18.yuzdeler;
+        assert_eq!(g18.oranlar(), [a, t, g, c, g18.gc]);
+        assert_eq!(g18.oranlar()[Oran::Gc.sira()], 800.0 / 14.0);
+        let k = Karsilastirma {
+            genomlar: [g18, g19, g38],
+            kapsam: Kapsam::Ana,
+        };
+        // hg19 T: 100/3 − 100/7 (yuvarlanmamış; yuvarlanmışların farkı 33,33 − 14,29 = 19,04 olurdu).
+        assert_eq!(k.degisim(1, Oran::T), 200.0 / 6.0 - 200.0 / 14.0);
+        assert_eq!(k.degisim(2, Oran::A), 0.0, "aynı sayım, N farklı");
+        for o in ORANLAR {
+            assert_eq!(
+                k.degisim(1, o),
+                k.genomlar[1].oranlar()[o.sira()] - k.genomlar[0].oranlar()[o.sira()]
+            );
+        }
     }
 
     #[test]

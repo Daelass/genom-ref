@@ -79,17 +79,17 @@ const ORANLAR: [&str; 5] = ["A", "T", "G", "C", "GC"];
 fn ac2_alti_sayfa_basliklar_alt_bilgi() {
     let p = kromozom_fixture();
     let s = sayfalar(yollar(&p), &[]);
-    assert_eq!(s.len(), 6);
+    assert_eq!(s.len(), 7);
     for (i, sayfa) in s.iter().enumerate() {
         let alt = format!(
-            "genom-ref {} · Sayfa {}/6",
+            "genom-ref {} · Sayfa {}/7",
             env!("CARGO_PKG_VERSION"),
             i + 1
         );
         assert!(sayfa.contains(&alt), "sayfa {}: alt bilgi yok", i + 1);
         assert!(!sayfa.contains("walking skeleton"), "sayfa {}", i + 1);
     }
-    for (sayfa, o) in s[1..].iter().zip(ORANLAR) {
+    for (sayfa, o) in s[2..].iter().zip(ORANLAR) {
         let baslik = format!("Kromozomlara göre {o} oranı (%)");
         assert!(
             sayfa.starts_with(&baslik),
@@ -104,7 +104,7 @@ fn ac3_hucreler_elle_hesaplanan() {
     // tests/veri/README.md'deki elle hesaplanmış değerler.
     let p = kromozom_fixture();
     let s = sayfalar(yollar(&p), &[]);
-    let (a, gc) = (&s[1], &s[5]);
+    let (a, gc) = (&s[2], &s[6]);
     for satir in [
         ["1", "40,00", "25,00", "50,00", "+10,00"],
         ["2", "0,00", "yok", "25,00", "+25,00"],
@@ -143,7 +143,7 @@ fn ac1_ad_bicimleri_ayni_hucreler() {
         .iter()
         .map(|ad| {
             let f = veri(ad);
-            sayfalar([f.as_path(), f.as_path(), f.as_path()], &[])[1..].to_vec()
+            sayfalar([f.as_path(), f.as_path(), f.as_path()], &[])[2..].to_vec()
         })
         .collect();
     assert_eq!(metinler[0], metinler[1]);
@@ -162,17 +162,17 @@ fn ac8_notlar() {
     let tum = sayfalar(yollar(&p), &["--tum-diziler"]);
     let sira_notu = "Her satırda üstten alta hg18, hg19, hg38. Eksen sıfırdan başlamaz.";
     let tum_notu = "Kromozom olmayan diziler bu sayfada gösterilmez";
-    for s in &ana[1..] {
+    for s in &ana[2..] {
         assert!(s.contains(sira_notu));
         assert!(!s.contains(tum_notu));
     }
-    for s in &tum[1..] {
+    for s in &tum[2..] {
         assert!(s.contains(sira_notu));
         assert!(s.contains(tum_notu));
     }
     // Yan dizi kromozom satırlarına girmez: --tum-diziler'de de chr1 hücreleri aynı.
     assert!(satir_var(
-        &tum[1],
+        &tum[2],
         &["1", "40,00", "25,00", "50,00", "+10,00"]
     ));
     assert!(!ana[0].contains(tum_notu) && !tum[0].contains(tum_notu));

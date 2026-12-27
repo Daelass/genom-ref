@@ -220,6 +220,14 @@ pub enum Sekil {
     Nokta { x: f32, y: f32, surum: usize },
     /// Gösterge karesi (8 × 8, sol üst köşe).
     Kare { x: f32, y: f32, surum: usize },
+    /// Dolu çubuk (genel sayfa, spec 0006): `y` üst kenar, `en > 0`, `boy ≥ 0` (plan 0006 A-1).
+    Cubuk {
+        x: f32,
+        y: f32,
+        en: f32,
+        boy: f32,
+        surum: usize,
+    },
     /// Gri çizgi; `ton` 0 siyah … 255 beyaz.
     Cizgi {
         x1: f32,
@@ -707,6 +715,7 @@ mod testler {
                         }
                         Sekil::Yazi { y, .. } => assert!(y < 790.0, "alt bilginin üstünde"),
                         Sekil::Kare { .. } => {}
+                        Sekil::Cubuk { .. } => panic!("kromozom sayfasında çubuk yok"),
                     }
                 }
             }

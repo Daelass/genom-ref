@@ -97,6 +97,7 @@ fn kural4_clap_yalniz_main_rs_de() {
         "hata.rs",
         "karsilastirma.rs",
         "rapor.rs",
+        "rapor/genel.rs",
         "sayim.rs",
     ] {
         assert!(

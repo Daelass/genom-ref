@@ -1,4 +1,5 @@
-//! Karşılaştırma modelinden PDF (özet + beş kromozom sayfası; spec 0005) ve konsol özeti üretir.
+//! Karşılaştırma modelinden PDF (özet, genel grafikler ve beş kromozom sayfası; spec 0005, 0006) ve konsol özeti
+//! üretir.
 //!
 //! Hesap yapmaz: oranlar `karsilastirma` modelinden hazır gelir; burada yalnız biçimlenir (plan A-1).
 //! PDF tarih ve değişken metadata taşımaz; aynı model aynı baytları verir (spec 0001, R-8).
@@ -13,6 +14,7 @@ use krilla::text::{Font, TextDirection};
 use crate::hata::Hata;
 use crate::karsilastirma::{Genom, Kapsam, Karsilastirma, ORANLAR, Uyari};
 
+mod genel;
 mod kromozom;
 mod olcu;
 
@@ -228,8 +230,8 @@ const _: () = assert!(UYARI_UST > 250.0 + 22.0 + 3.0 * 18.0);
 
 // ------------------------------------------------------------------ PDF
 
-/// Raporun sayfa sayısı: özet + A, T, G, C, GC kromozom sayfaları (spec 0005, R-2).
-pub const SAYFA_SAYISI: usize = 1 + ORANLAR.len();
+/// Raporun sayfa sayısı: özet + genel grafikler + A, T, G, C, GC kromozom sayfaları (spec 0006, R-1).
+pub const SAYFA_SAYISI: usize = 2 + ORANLAR.len();
 
 /// Her sayfanın alt bilgisi (spec 0005, R-7).
 pub fn alt_bilgi(n: usize, toplam: usize) -> String {
@@ -308,6 +310,19 @@ pub fn pdf(k: &Karsilastirma) -> Result<Vec<u8>, Hata> {
     y.bitir();
     sayfa.finish();
 
+    let mut sayfa = belge.start_page_with(ayar.clone());
+    let mut y = Yuzey {
+        s: sayfa.surface(),
+        normal: y_normal.clone(),
+        kalin: y_kalin.clone(),
+    };
+    for sekil in genel::cizim(&genel::sayfa(k)) {
+        y.sekil(&sekil)?;
+    }
+    y.yazi(SOL, ALT_BILGI_Y, 8.0, false, &alt_bilgi(2, SAYFA_SAYISI));
+    y.bitir();
+    sayfa.finish();
+
     for (i, oran) in ORANLAR.into_iter().enumerate() {
         let mut sayfa = belge.start_page_with(ayar.clone());
         let mut y = Yuzey {
@@ -323,7 +338,7 @@ pub fn pdf(k: &Karsilastirma) -> Result<Vec<u8>, Hata> {
             ALT_BILGI_Y,
             8.0,
             false,
-            &alt_bilgi(i + 2, SAYFA_SAYISI),
+            &alt_bilgi(i + 3, SAYFA_SAYISI),
         );
         y.bitir();
         sayfa.finish();
@@ -376,7 +391,7 @@ impl Yuzey<'_> {
         }
     }
 
-    /// Kromozom sayfası şekli (spec 0005); hizalı metin gömülü yazı tipinin genişliğiyle konumlanır.
+    /// Kromozom ve genel sayfa şekli (spec 0005, 0006); hizalı metin gömülü yazı tipinin genişliğiyle konumlanır.
     fn sekil(&mut self, sekil: &kromozom::Sekil) -> Result<(), Hata> {
         use kromozom::{Hiza, SURUM_RENK, Sekil, YARICAP};
         let renk = |(r, g, b): (u8, u8, u8)| rgb::Color::new(r, g, b);
@@ -418,6 +433,20 @@ impl Yuzey<'_> {
                 if let Some(r) = Rect::from_xywh(*x, *y, 8.0, 8.0) {
                     pb.push_rect(r);
                 }
+                self.dolgu(pb, renk(SURUM_RENK[*surum]));
+            }
+            Sekil::Cubuk {
+                x,
+                y,
+                en,
+                boy,
+                surum,
+            } => {
+                // Negatif boy `None` verir ve sessizce çizilmezdi (plan 0006 A-1).
+                let r = Rect::from_xywh(*x, *y, *en, *boy)
+                    .ok_or_else(|| Hata::Pdf(format!("geçersiz çubuk: {en} × {boy}")))?;
+                let mut pb = PathBuilder::new();
+                pb.push_rect(r);
                 self.dolgu(pb, renk(SURUM_RENK[*surum]));
             }
             Sekil::Cizgi {
@@ -604,8 +633,8 @@ mod testler {
         let belge = lopdf::Document::load_mem(bayt).unwrap();
         assert_eq!(
             belge.get_pages().len(),
-            6,
-            "özet + beş kromozom sayfası (spec 0005, R-2)"
+            7,
+            "özet + genel grafikler + beş kromozom sayfası (spec 0006, R-1)"
         );
         belge.extract_text(&[1]).unwrap()
     }

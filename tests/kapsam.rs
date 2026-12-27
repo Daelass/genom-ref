@@ -74,8 +74,8 @@ fn calistir(girdiler: [&Path; 3], ek: &[&str]) -> Calisma {
         let belge = lopdf::Document::load(&cikti).unwrap();
         assert_eq!(
             belge.get_pages().len(),
-            6,
-            "özet + beş kromozom sayfası (spec 0005, R-2)"
+            7,
+            "özet + genel grafikler + beş kromozom sayfası (spec 0006, R-1)"
         );
         belge.extract_text(&[1]).unwrap()
     });

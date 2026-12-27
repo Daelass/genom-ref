@@ -18,6 +18,7 @@
 | Oran | Bir bazın adedi ÷ (A+T+G+C) | Dizi uzunluğuna bölünmez |
 | GC oranı | (G+C) ÷ (A+T+G+C) | |
 | Rapor | Üç genomun karşılaştırıldığı PDF çıktı | Konsola yazılan özet değil |
+| Genel grafikler sayfası | Raporun 2. sayfası: genom genelindeki A, T, G, C, GC oranlarının çubuk grafiği ve hg18'e göre değişimin (yüzde puan) iki yönlü çubuk grafiği (spec 0006) | Kesin değerler 1. sayfadadır |
 | Kromozom sayfası | Raporda bir oranın (A, T, G, C veya GC) 25 ana kromozomdaki değerlerini üç sürüm için nokta grafiği ve tabloyla gösteren sayfa (spec 0005) | Kromozom olmayan diziler bu sayfalarda yoktur |
 
 ## Business rules

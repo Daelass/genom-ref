@@ -55,3 +55,11 @@ open(sys.argv[2], "wb").write(out)
   hg18'de yalnız N'den oluşan chrY (A+T+G+C = 0 → `yok`) ve bir yan dizi; hg19'da chr2 yok, MT var.
   Beklenen A oranları: chr1 40 / 25 / 50 (fark +10), chr2 0 / yok / 25 (+25), M yok / 50 / yok;
   GC: chr1 40 / 50 / 20 (−20), chr2 100 / yok / 50 (−50).
+
+## Genel grafikler (spec 0006)
+- `kromozom_sayfalari_0005.txt` — 0005'in kromozom sayfalarının (2.–6. sayfa) metni, alt bilgi satırı olmadan;
+  sayfalar form feed (`\f`) ile ayrılır. Spec 0006'nın kodu değişmeden önce, `kromozom_hg18/19/38.fa` ve varsayılan
+  kapsamla üretildi; metin `lopdf` `extract_text` ile sayfa başına çıkarıldı (`tests/kromozom.rs` `sayfalar` ile aynı
+  yol). Kromozom sayfalarının görünümü bilerek değişirse yeniden üretilir; değişiklik spec'te yazılır.
+- Genom toplamları (varsayılan kapsam): hg18 A/T/G/C 4/2/4/4, hg19 4/4/2/2, hg38 6/4/2/2; `--tum-diziler` ile hg18'e
+  `chr1_random` (AAAA) eklenir: A 8/18 = %44,44.
