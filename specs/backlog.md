@@ -15,8 +15,6 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
 -->
 
-- **B-1** — Lisans/advisory denetimi altyapısı yok: `deny.toml` ve CI'da `cargo deny check` işi eksik — Source: spec 0001, plan check round 1 (`docs/security.md` Dependencies) — Severity: Low
-  — Recommendation: küçük bir spec ile `deny.toml` (izinli lisanslar, advisories, bans) ve sabitlenmiş bir CI adımı ekle — Deferred by: auto, 2026-12-25, hiçbir 0001 kriterini etkilemiyor; action seçimi ayrı onay ister
 - **B-3** — Git geçmişinde eski kişisel bilgi var: spec 0004'ten önceki commit'lerin yazar/committer e-postası kişisel
   adres; iki eski commit'te mutlak yerel yol — Source: spec 0004, clarify S10 — Severity: Low (repo private)
   — Recommendation: public'e geçmeden önce, kullanıcı kendisi yapar (force push ajana yasak):
@@ -27,3 +25,6 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   commit'leri tutar — en güvenlisi temiz geçmişten yeni bir repo açıp onu public yapmak (eskisi arşivlenir/silinir)
   ya da GitHub Support'tan temizleme istemek; 6) GitHub Settings → Emails: "Keep my email addresses private" ve
   "Block command line pushes that expose my email" — Deferred by: Daelass, 2026-12-26, public'e geçişten önce yapılacak
+- **B-7** — RustSec `unsound` kayıtları kırmızı mı olmalı? Spec 0009 (G-2) yalnız açık ve yanked'ı kırmızı sayar; `unsound`
+  bugün uyarıdır (`araclar/bagimlilik-denetle`, `-W unsound`) — Source: spec 0009, plan R2 (`deny.toml` `[advisories]`) — Severity: Low
+  — Recommendation: kullanıcı karar verir; kırmızı olacaksa küçük bir spec ile `-W unsound` kaldırılır — Deferred by: auto, 2026-12-27, spec 0009'un G-2 kararı dışında; karar insanın

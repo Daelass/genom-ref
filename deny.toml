@@ -1,0 +1,46 @@
+# Bağımlılık denetimi kuralları (spec 0009). Çalıştırma: araclar/bagimlilik-denetle (CI `deny` işi ve elle).
+# İzinli lisanslar docs/security.md'deki listedir; biri değişirse öbürü de değişir (pb3_lisans_listesi_ayni).
+
+[graph]
+# Projenin derlendiği hedefler (G-4): yalnız bunlara özgü dolaylı bağımlılıklar denetlenir. Dev bağımlılıkları dahil.
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-apple-darwin",
+  "aarch64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+  "aarch64-pc-windows-msvc",
+]
+
+[advisories]
+version = 2
+# Açık (vulnerability) kayıtları v2'de her zaman hatadır; geri çekilmiş sürüm de hata (CB-2).
+yanked = "deny"
+# Bakımı bırakılmış ve unsound kayıtları kapsamda; komut satırındaki -W onları uyarıya çevirir (G-2, plan R2).
+unmaintained = "all"
+unsound = "all"
+
+[licenses]
+version = 2
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "Zlib",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+]
+confidence-threshold = 0.93
+# Unicode-DFS-2016 bugün kullanılmıyor; listede durması uyarı vermez.
+unused-allowed-license = "allow"
+
+[bans]
+# Aynı crate'in birden çok sürümü uyarıdır, kırmızı değil (CB-4).
+multiple-versions = "warn"
+
+[sources]
+# Yalnız crates.io (CB-3).
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = []

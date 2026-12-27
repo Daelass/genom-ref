@@ -51,10 +51,13 @@ Yok — yerel, tek kullanıcılı komut satırı aracı; kimlik doğrulama veya 
 
 ## Dependencies
 - Yeni crate yalnız spec'te gerekçesiyle yazılarak ve onayla eklenir (plan onayında görünür).
-- İzinli lisanslar: MIT, Apache-2.0, BSD-2/3-Clause, Zlib, Unicode-3.0 / Unicode-DFS-2016; yazı tipi için SIL OFL 1.1
-  (lisans dosyası `fonts/` altında repoda).
-- `cargo-deny` (lisans, RustSec açıkları, kopya sürümler) ağ okuduğu için `check`'e girmez; CI'da ve her sürüm
-  öncesi elle çalıştırılır.
+- İzinli lisanslar: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, Zlib, Unicode-3.0, Unicode-DFS-2016; yazı tipi için
+  SIL OFL 1.1 (lisans dosyası `fonts/` altında repoda). Liste `deny.toml`'daki `allow` ile aynıdır.
+- Bağımlılık denetimi (cargo-deny 0.22.3, kurallar `deny.toml`'da: lisans, RustSec, kaynak yalnız crates.io, kopya
+  sürüm uyarı) ağ okuduğu için `check`'e girmez. CI'da her push ve PR'da `deny` işi olarak, her sürüm öncesi elle
+  `araclar/bagimlilik-denetle` ile çalışır; ikisi aynı komut ve aynı sürümdür. Kurulum:
+  `cargo install --locked cargo-deny@0.22.3` (ya da GitHub Releases'teki 0.22.3 arşivi). RustSec açığı ve geri
+  çekilmiş sürüm kırmızıdır; bakımı bırakılmış, notice ve unsound kayıtları uyarıdır (spec 0009).
 - `Cargo.lock` commit'lenir; derleme ve test `--locked` ile.
 - `unsafe` yasak (`#![forbid(unsafe_code)]`).
 
