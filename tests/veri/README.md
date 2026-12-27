@@ -49,3 +49,9 @@ bgzf_eof = bytes.fromhex("1f8b08040000000000ff0600424302001b00030000000000000000
 out = parca(veri[:a], fname=b"parca1.fa") + parca(veri[a:b], fextra=b"BC\x02\x00\x00\x00") + parca(veri[b:]) + bgzf_eof
 open(sys.argv[2], "wb").write(out)
 ```
+
+## Kromozom sayfaları (spec 0005)
+- `kromozom_hg18.fa`, `kromozom_hg19.fa`, `kromozom_hg38.fa` — elle hesaplanabilen kromozom oranları; üç ad biçimi;
+  hg18'de yalnız N'den oluşan chrY (A+T+G+C = 0 → `yok`) ve bir yan dizi; hg19'da chr2 yok, MT var.
+  Beklenen A oranları: chr1 40 / 25 / 50 (fark +10), chr2 0 / yok / 25 (+25), M yok / 50 / yok;
+  GC: chr1 40 / 50 / 20 (−20), chr2 100 / yok / 50 (−50).

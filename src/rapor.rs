@@ -1,17 +1,20 @@
-//! Karşılaştırma modelinden tek sayfalık PDF ve konsol özeti üretir.
+//! Karşılaştırma modelinden PDF (özet + beş kromozom sayfası; spec 0005) ve konsol özeti üretir.
 //!
 //! Hesap yapmaz: oranlar `karsilastirma` modelinden hazır gelir; burada yalnız biçimlenir (plan A-1).
 //! PDF tarih ve değişken metadata taşımaz; aynı model aynı baytları verir (spec 0001, R-8).
 
 use krilla::Document;
 use krilla::color::rgb;
-use krilla::geom::{PathBuilder, Point};
+use krilla::geom::{PathBuilder, Point, Rect};
 use krilla::page::PageSettings;
-use krilla::paint::Stroke;
+use krilla::paint::{Fill, Stroke};
 use krilla::text::{Font, TextDirection};
 
 use crate::hata::Hata;
-use crate::karsilastirma::{Genom, Kapsam, Karsilastirma, Uyari};
+use crate::karsilastirma::{Genom, Kapsam, Karsilastirma, ORANLAR, Uyari};
+
+mod kromozom;
+mod olcu;
 
 const NORMAL: &[u8] = include_bytes!("../fonts/LiberationSans-Regular.ttf");
 const KALIN: &[u8] = include_bytes!("../fonts/LiberationSans-Bold.ttf");
@@ -50,6 +53,30 @@ pub fn temiz(m: &str) -> String {
             if c.is_control() || yon { '?' } else { c }
         })
         .collect()
+}
+
+/// Dosya sütununun yazı boyu ve genişliği (ORAN_X[1]…ORAN_X[2], 4 pt boşlukla; spec 0005, R-8).
+const DOSYA_BOY: f32 = 10.0;
+const DOSYA_GENISLIK: f32 = ORAN_X[2] - ORAN_X[1] - 4.0;
+
+/// Metni gerçek yazı genişliğiyle sütuna sığdırır: sığan en uzun `kisalt(m, n)` (spec 0005, R-8; plan
+/// round 1 M-1). Yazı tipi okunamazsa (gömülü yazı tipiyle olmaz, `olcu` testi) karakter sınırına düşer.
+fn kisalt_genislik(m: &str, boy: f32, en_fazla_pt: f32) -> String {
+    let sigar = |t: &str| olcu::genislik(NORMAL, t, boy).map(|w| w <= en_fazla_pt);
+    match sigar(m) {
+        Some(true) => return m.into(),
+        Some(false) => {}
+        None => return kisalt(m, 26),
+    }
+    let mut n = m.chars().count();
+    while n > 1 {
+        n -= 1;
+        let aday = kisalt(m, n);
+        if sigar(&aday) == Some(true) {
+            return aday;
+        }
+    }
+    "…".into()
 }
 
 /// Uzun dosya adlarını sütuna sığdırır.
@@ -97,7 +124,7 @@ pub fn tablolar(k: &Karsilastirma) -> Tablolar {
             let [a, t, gg, c] = g.yuzdeler.map(yuzde4);
             [
                 g.surum.into(),
-                kisalt(&temiz(&g.dosya), 26),
+                kisalt_genislik(&temiz(&g.dosya), DOSYA_BOY, DOSYA_GENISLIK),
                 a,
                 t,
                 gg,
@@ -201,7 +228,18 @@ const _: () = assert!(UYARI_UST > 250.0 + 22.0 + 3.0 * 18.0);
 
 // ------------------------------------------------------------------ PDF
 
-/// Tek sayfalık PDF'i bellekte üretir.
+/// Raporun sayfa sayısı: özet + A, T, G, C, GC kromozom sayfaları (spec 0005, R-2).
+pub const SAYFA_SAYISI: usize = 1 + ORANLAR.len();
+
+/// Her sayfanın alt bilgisi (spec 0005, R-7).
+pub fn alt_bilgi(n: usize, toplam: usize) -> String {
+    format!(
+        "genom-ref {} · Sayfa {n}/{toplam}",
+        env!("CARGO_PKG_VERSION")
+    )
+}
+
+/// PDF'i bellekte üretir.
 pub fn pdf(k: &Karsilastirma) -> Result<Vec<u8>, Hata> {
     let normal =
         Font::new(NORMAL.into(), 0).ok_or_else(|| Hata::Pdf("yazı tipi yüklenemedi".into()))?;
@@ -211,8 +249,9 @@ pub fn pdf(k: &Karsilastirma) -> Result<Vec<u8>, Hata> {
         PageSettings::from_wh(SAYFA.0, SAYFA.1).ok_or_else(|| Hata::Pdf("sayfa boyutu".into()))?;
     let t = tablolar(k);
 
+    let (y_normal, y_kalin) = (normal.clone(), kalin.clone());
     let mut belge = Document::new();
-    let mut sayfa = belge.start_page_with(ayar);
+    let mut sayfa = belge.start_page_with(ayar.clone());
     let mut y = Yuzey {
         s: sayfa.surface(),
         normal,
@@ -265,16 +304,35 @@ pub fn pdf(k: &Karsilastirma) -> Result<Vec<u8>, Hata> {
         }
     }
 
-    let alt = format!(
-        "genom-ref {} · walking skeleton (spec 0001)",
-        env!("CARGO_PKG_VERSION")
-    );
-    y.yazi(SOL, 805.0, 8.0, false, &alt);
-
+    y.yazi(SOL, ALT_BILGI_Y, 8.0, false, &alt_bilgi(1, SAYFA_SAYISI));
     y.bitir();
     sayfa.finish();
+
+    for (i, oran) in ORANLAR.into_iter().enumerate() {
+        let mut sayfa = belge.start_page_with(ayar.clone());
+        let mut y = Yuzey {
+            s: sayfa.surface(),
+            normal: y_normal.clone(),
+            kalin: y_kalin.clone(),
+        };
+        for sekil in kromozom::cizim(&kromozom::sayfa(k, oran)) {
+            y.sekil(&sekil)?;
+        }
+        y.yazi(
+            SOL,
+            ALT_BILGI_Y,
+            8.0,
+            false,
+            &alt_bilgi(i + 2, SAYFA_SAYISI),
+        );
+        y.bitir();
+        sayfa.finish();
+    }
     belge.finish().map_err(|e| Hata::Pdf(format!("{e:?}")))
 }
+
+/// Alt bilgi satırının taban çizgisi.
+const ALT_BILGI_Y: f32 = 805.0;
 
 struct Yuzey<'a> {
     s: krilla::surface::Surface<'a>,
@@ -315,6 +373,86 @@ impl Yuzey<'_> {
             }));
             self.s.draw_path(&yol);
             self.s.set_stroke(None);
+        }
+    }
+
+    /// Kromozom sayfası şekli (spec 0005); hizalı metin gömülü yazı tipinin genişliğiyle konumlanır.
+    fn sekil(&mut self, sekil: &kromozom::Sekil) -> Result<(), Hata> {
+        use kromozom::{Hiza, SURUM_RENK, Sekil, YARICAP};
+        let renk = |(r, g, b): (u8, u8, u8)| rgb::Color::new(r, g, b);
+        match sekil {
+            Sekil::Yazi {
+                x,
+                y,
+                boy,
+                kalin,
+                hiza,
+                metin,
+            } => {
+                let font = if *kalin { KALIN } else { NORMAL };
+                let w = || {
+                    olcu::genislik(font, metin, *boy)
+                        .ok_or_else(|| Hata::Pdf("yazı tipi ölçülemedi".into()))
+                };
+                let x = match hiza {
+                    Hiza::Sol => *x,
+                    Hiza::Orta => *x - w()? / 2.0,
+                    Hiza::Sag => *x - w()?,
+                };
+                self.yazi(x, *y, *boy, *kalin, metin);
+            }
+            Sekil::Nokta { x, y, surum } => {
+                // Daire: dört kübik eğri (k = 0,5523).
+                let (r, k) = (YARICAP, YARICAP * 0.552_284_8);
+                let mut pb = PathBuilder::new();
+                pb.move_to(x + r, *y);
+                pb.cubic_to(x + r, y + k, x + k, y + r, *x, y + r);
+                pb.cubic_to(x - k, y + r, x - r, y + k, x - r, *y);
+                pb.cubic_to(x - r, y - k, x - k, y - r, *x, y - r);
+                pb.cubic_to(x + k, y - r, x + r, y - k, x + r, *y);
+                pb.close();
+                self.dolgu(pb, renk(SURUM_RENK[*surum]));
+            }
+            Sekil::Kare { x, y, surum } => {
+                let mut pb = PathBuilder::new();
+                if let Some(r) = Rect::from_xywh(*x, *y, 8.0, 8.0) {
+                    pb.push_rect(r);
+                }
+                self.dolgu(pb, renk(SURUM_RENK[*surum]));
+            }
+            Sekil::Cizgi {
+                x1,
+                y1,
+                x2,
+                y2,
+                kalinlik,
+                ton,
+            } => {
+                let mut pb = PathBuilder::new();
+                pb.move_to(*x1, *y1);
+                pb.line_to(*x2, *y2);
+                if let Some(yol) = pb.finish() {
+                    self.s.set_stroke(Some(Stroke {
+                        paint: rgb::Color::new(*ton, *ton, *ton).into(),
+                        width: *kalinlik,
+                        ..Default::default()
+                    }));
+                    self.s.draw_path(&yol);
+                    self.s.set_stroke(None);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn dolgu(&mut self, pb: PathBuilder, renk: rgb::Color) {
+        if let Some(yol) = pb.finish() {
+            self.s.set_fill(Some(Fill {
+                paint: renk.into(),
+                ..Default::default()
+            }));
+            self.s.draw_path(&yol);
+            self.s.set_fill(None);
         }
     }
 
@@ -365,6 +503,8 @@ mod testler {
             yuzdeler: sayim.yuzdeler().unwrap(),
             gc: sayim.gc().unwrap(),
             uyarilar: Vec::new(),
+            kromozomlar: [None; 25],
+            kromozom_oranlari: [None; 25],
         }
     }
 
@@ -462,7 +602,11 @@ mod testler {
 
     fn pdf_metni(bayt: &[u8]) -> String {
         let belge = lopdf::Document::load_mem(bayt).unwrap();
-        assert_eq!(belge.get_pages().len(), 1, "tek sayfa");
+        assert_eq!(
+            belge.get_pages().len(),
+            6,
+            "özet + beş kromozom sayfası (spec 0005, R-2)"
+        );
         belge.extract_text(&[1]).unwrap()
     }
 
@@ -532,6 +676,33 @@ mod testler {
     }
 
     #[test]
+    fn olcu_test_olcusuyle_ayni() {
+        // Üretimdeki ölçü, testin bağımsız ölçüsüyle aynıdır (spec 0005, plan round 1 M-2).
+        for (font, ad) in [(NORMAL, "normal"), (KALIN, "kalın")] {
+            for metin in [
+                "hg38 − hg18",
+                "Kromozomlara göre GC oranı (%)",
+                "−100,00 +0,05 yok 41,25",
+                "WWWWWWWWWW çğıöşüÇĞİÖŞÜ …",
+                "Eksen sıfırdan başlamaz.",
+            ] {
+                for boy in [8.0, 9.0, 10.0, 15.0] {
+                    let w = olcu::genislik(font, metin, boy).expect("gömülü yazı tipi okunur");
+                    let beklenen = genislik(font, metin, boy);
+                    assert!(
+                        (w - beklenen).abs() < 1e-3,
+                        "{ad} {metin:?} {boy}: {w} ≠ {beklenen}"
+                    );
+                }
+            }
+        }
+        // Yazı tipinde olmayan karakter `.notdef` genişliğiyle ölçülür (A-6).
+        let yok = olcu::genislik(NORMAL, "\u{4e2d}", 10.0).unwrap();
+        assert!(yok > 0.0);
+        assert_eq!(olcu::genislik(NORMAL, "\u{1f600}", 10.0), Some(yok));
+    }
+
+    #[test]
     fn uyarilar_tek_sayfaya_sigar() {
         // En kötü durum (plan A-2): her genomda chr1 uyarısı (en uzun sayı) + 25 eksik kromozom.
         let mut k = model();
@@ -598,6 +769,22 @@ mod testler {
                 ORAN_X[i] + w
             );
         }
+        // Spec 0005, R-8 (0003 review I-4): en geniş harflerden oluşan ad da sütuna sığar.
+        for ad in [
+            "W".repeat(60),
+            "Ğ".repeat(40),
+            "kisa.fa".into(),
+            "W".repeat(17),
+        ] {
+            let kisa = kisalt_genislik(&ad, DOSYA_BOY, DOSYA_GENISLIK);
+            let w = genislik(NORMAL, &kisa, 10.0);
+            assert!(ORAN_X[1] + w <= ORAN_X[2] - 4.0, "{kisa}: {w} pt");
+            assert!(kisa == ad || kisa.ends_with('…'), "{kisa}");
+        }
+        assert_eq!(
+            kisalt_genislik("kisa.fa", DOSYA_BOY, DOSYA_GENISLIK),
+            "kisa.fa"
+        );
     }
 
     #[test]

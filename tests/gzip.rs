@@ -97,7 +97,11 @@ fn sayilar(girdiler: [&Path; 3], cikti: &Path) -> (Vec<String>, String) {
         .collect();
     assert_eq!(satirlar.len(), 3, "özet: {ozet}");
     let belge = lopdf::Document::load(cikti).expect("PDF açılabilmeli");
-    assert_eq!(belge.get_pages().len(), 1);
+    assert_eq!(
+        belge.get_pages().len(),
+        6,
+        "özet + beş kromozom sayfası (spec 0005, R-2)"
+    );
     let mut metin = belge.extract_text(&[1]).unwrap();
     for g in girdiler {
         let ad = g.file_name().unwrap().to_string_lossy();

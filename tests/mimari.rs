@@ -46,9 +46,37 @@ fn kural1_sayim_ic_modul_ve_io_kullanmaz() {
     );
 }
 
+/// `src/` altındaki `.rs` dosyaları, `src/`'ye göre yollarıyla, sıralı (spec 0005, plan A-4).
+fn rs_dosyalari() -> Vec<String> {
+    fn gez(kok: &Path, dizin: &Path, sonuc: &mut Vec<String>) {
+        for e in fs::read_dir(dizin).unwrap() {
+            let yol = e.unwrap().path();
+            if yol.is_dir() {
+                gez(kok, &yol, sonuc);
+            } else if yol.extension().is_some_and(|u| u == "rs") {
+                let goreli = yol.strip_prefix(kok).unwrap();
+                sonuc.push(goreli.to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    let kok = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut sonuc = Vec::new();
+    gez(&kok, &kok, &mut sonuc);
+    sonuc.sort();
+    sonuc
+}
+
 #[test]
 fn kural2_rapor_girdiyi_cagirmaz() {
-    yasakla("rapor.rs", &["crate::girdi", "std::fs", "clap"]);
+    // `rapor.rs` ve `rapor/` alt modülleri (spec 0005, plan A-4).
+    let dosyalar: Vec<String> = rs_dosyalari()
+        .into_iter()
+        .filter(|d| d == "rapor.rs" || d.starts_with("rapor/"))
+        .collect();
+    assert!(dosyalar.contains(&"rapor.rs".to_string()));
+    for d in &dosyalar {
+        yasakla(d, &["crate::girdi", "std::fs", "clap"]);
+    }
 }
 
 #[test]
@@ -61,7 +89,9 @@ fn kural3_girdi_rapor_ve_karsilastirmayi_bilmez() {
 
 #[test]
 fn kural4_clap_yalniz_main_rs_de() {
-    for dosya in [
+    // `src/` altındaki her dosya, `main.rs` hariç (spec 0005, plan A-4).
+    let dosyalar = rs_dosyalari();
+    for beklenen in [
         "lib.rs",
         "girdi.rs",
         "hata.rs",
@@ -69,6 +99,12 @@ fn kural4_clap_yalniz_main_rs_de() {
         "rapor.rs",
         "sayim.rs",
     ] {
-        yasakla(dosya, &["clap"]);
+        assert!(
+            dosyalar.iter().any(|d| d == beklenen),
+            "{beklenen} taranmalı"
+        );
+    }
+    for d in dosyalar.iter().filter(|d| *d != "main.rs") {
+        yasakla(d, &["clap"]);
     }
 }

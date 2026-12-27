@@ -22,6 +22,37 @@ pub const CHR1_UZUNLUK: [(&str, u64); 3] = [
     ("hg38", 248_956_422),
 ];
 
+/// Kromozom sayfalarının oranları, sayfa sırasıyla (spec 0005, R-2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Oran {
+    A,
+    T,
+    G,
+    C,
+    Gc,
+}
+
+/// Sayfa sırası: A, T, G, C, GC; `kromozom_oranlari` dizisinin indisleri de bu sıradadır.
+pub const ORANLAR: [Oran; 5] = [Oran::A, Oran::T, Oran::G, Oran::C, Oran::Gc];
+
+impl Oran {
+    /// `ORANLAR` içindeki sırası.
+    pub fn sira(self) -> usize {
+        self as usize
+    }
+
+    /// Sayfa başlığındaki adı.
+    pub fn ad(self) -> &'static str {
+        ["A", "T", "G", "C", "GC"][self.sira()]
+    }
+}
+
+/// Bir kromozomun A, T, G, C ve GC yüzdeleri (BR-1); A+T+G+C = 0 ise `None` (spec 0005, R-3).
+fn kromozom_orani(s: &Sayim) -> Option<[f64; 5]> {
+    let [a, t, g, c] = s.yuzdeler()?;
+    Some([a, t, g, c, s.gc()?])
+}
+
 /// Hangi diziler sayılır (BR-3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kapsam {
@@ -83,6 +114,10 @@ pub struct Genom {
     pub gc: f64,
     /// Belirlenimci sırada: önce chr1, sonra eksik kromozomlar (spec 0003, R-7).
     pub uyarilar: Vec<Uyari>,
+    /// Ana kromozomların sayımı, `KROMOZOMLAR` sırasıyla; dosyada yoksa `None` (spec 0005, R-1).
+    pub kromozomlar: [Option<Sayim>; 25],
+    /// Ana kromozomların A, T, G, C, GC yüzdeleri (`ORANLAR` sırası); yoksa veya A+T+G+C = 0 ise `None`.
+    pub kromozom_oranlari: [Option<[f64; 5]>; 25],
 }
 
 impl Genom {
@@ -167,6 +202,8 @@ impl Genom {
             yuzdeler,
             gc,
             uyarilar,
+            kromozomlar: kromozomlar.map(|k| k.map(|(_, s)| s)),
+            kromozom_oranlari: kromozomlar.map(|k| k.and_then(|(_, s)| kromozom_orani(&s))),
         })
     }
 }
@@ -176,6 +213,14 @@ impl Genom {
 pub struct Karsilastirma {
     pub genomlar: [Genom; 3],
     pub kapsam: Kapsam,
+}
+
+impl Karsilastirma {
+    /// Bir kromozomda hg38 − hg18 farkı (yüzde puan), yuvarlanmamış; biri yoksa `None` (spec 0005, R-4).
+    pub fn kromozom_farki(&self, kromozom: usize, oran: Oran) -> Option<f64> {
+        let deger = |g: &Genom| g.kromozom_oranlari[kromozom].map(|o| o[oran.sira()]);
+        Some(deger(&self.genomlar[2])? - deger(&self.genomlar[0])?)
+    }
 }
 
 #[cfg(test)]
@@ -194,6 +239,85 @@ mod testler {
                 diger: 0,
             },
         }
+    }
+
+    #[test]
+    fn kromozom_sayimlari() {
+        // Spec 0005, AC-1: UCSC, Ensembl ve RefSeq adları aynı kromozoma düşer; olmayan `None`.
+        let d = [
+            dizi("chr1", 4, 0, 0, 0, 1),
+            dizi("2", 0, 3, 0, 0, 0),
+            dizi("NC_000023.11", 0, 0, 2, 0, 0),
+            dizi("MT", 0, 0, 0, 5, 0),
+        ];
+        let g = olustur("hg19", &d, Kapsam::Ana).unwrap();
+        let k = |ad: &str| g.kromozomlar[KROMOZOMLAR.iter().position(|x| *x == ad).unwrap()];
+        assert_eq!(k("1"), Some(d[0].sayim));
+        assert_eq!(k("2"), Some(d[1].sayim));
+        assert_eq!(k("X"), Some(d[2].sayim));
+        assert_eq!(k("M"), Some(d[3].sayim));
+        assert_eq!(g.kromozomlar.iter().filter(|x| x.is_some()).count(), 4);
+        assert_eq!(k("Y"), None);
+    }
+
+    #[test]
+    fn kromozom_toplami_genom_toplami() {
+        // Varsayılan kapsamda 25 kromozomun toplamı genom toplamıdır (R-1).
+        let d = [
+            dizi("chr1", 4, 1, 2, 3, 1),
+            dizi("chr1_random", 9, 9, 9, 9, 9),
+            dizi("chrY", 0, 2, 0, 1, 7),
+        ];
+        let g = olustur("hg19", &d, Kapsam::Ana).unwrap();
+        let mut toplam = Sayim::default();
+        for s in g.kromozomlar.iter().flatten() {
+            toplam += *s;
+        }
+        assert_eq!(toplam, g.sayim);
+    }
+
+    #[test]
+    fn tum_dizilerde_yan_dizi_kromozoma_girmez() {
+        let d = [
+            dizi("chr1", 4, 0, 0, 0, 0),
+            dizi("chr1_random", 0, 7, 0, 0, 0),
+        ];
+        let g = olustur("hg19", &d, Kapsam::Tum).unwrap();
+        assert_eq!(g.kromozomlar[0], Some(d[0].sayim));
+        assert_eq!(g.kromozomlar.iter().flatten().count(), 1);
+        assert_eq!(g.sayim.t, 7, "yan dizi genom toplamında var");
+    }
+
+    #[test]
+    fn kromozom_oranlari_ve_fark() {
+        // Oranlar `Sayim` yöntemleriyle (BR-1); A+T+G+C = 0 → `None`; fark hg38 − hg18, yuvarlanmamış.
+        let hg18 = [dizi("chr1", 1, 1, 1, 1, 0), dizi("chrY", 0, 0, 0, 0, 5)];
+        let hg38 = [dizi("chr1", 1, 1, 2, 0, 9), dizi("chrY", 0, 1, 0, 0, 0)];
+        let g18 = olustur("hg18", &hg18, Kapsam::Ana).unwrap();
+        let g19 = olustur("hg19", &hg18, Kapsam::Ana).unwrap();
+        let g38 = olustur("hg38", &hg38, Kapsam::Ana).unwrap();
+        let s = hg18[0].sayim;
+        let [a, t, gg, c] = s.yuzdeler().unwrap();
+        assert_eq!(
+            g18.kromozom_oranlari[0],
+            Some([a, t, gg, c, s.gc().unwrap()])
+        );
+        assert_eq!(
+            g18.kromozom_oranlari[0],
+            Some([25.0, 25.0, 25.0, 25.0, 50.0])
+        );
+        assert_eq!(g18.kromozom_oranlari[23], None, "yalnız N");
+        assert_eq!(g18.kromozom_oranlari[24], None, "dosyada yok");
+        let k = Karsilastirma {
+            genomlar: [g18, g19, g38],
+            kapsam: Kapsam::Ana,
+        };
+        assert_eq!(k.kromozom_farki(0, Oran::G), Some(25.0));
+        assert_eq!(k.kromozom_farki(0, Oran::C), Some(-25.0));
+        assert_eq!(k.kromozom_farki(0, Oran::Gc), Some(0.0));
+        assert_eq!(k.kromozom_farki(23, Oran::T), None, "hg18'de değer yok");
+        assert_eq!(k.kromozom_farki(24, Oran::A), None);
+        assert_eq!(ORANLAR.map(Oran::ad), ["A", "T", "G", "C", "GC"]);
     }
 
     #[test]

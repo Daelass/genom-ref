@@ -71,7 +71,7 @@ fn ac1_uc_dosya_tek_sayfa_pdf() {
     let girdiler = standart();
     calistir(yollar(&girdiler), &cikti).success().code(0);
     let (sayfalar, metin) = pdf_oku(&cikti);
-    assert_eq!(sayfalar, 1);
+    assert_eq!(sayfalar, 6, "özet + beş kromozom sayfası (spec 0005, R-2)");
     sira(
         tablo(&metin),
         &["hg18", "temel.fa", "hg19", "ikinci.fa", "hg38", "ucuncu.fa"],
@@ -138,7 +138,7 @@ fn ac6_varsayilan_cikti_adi() {
         .assert()
         .success();
     assert_eq!(klasor_bos(gecici.path()), ["atgc_raporu.pdf"]);
-    assert_eq!(pdf_oku(&gecici.path().join("atgc_raporu.pdf")).0, 1);
+    assert_eq!(pdf_oku(&gecici.path().join("atgc_raporu.pdf")).0, 6);
 }
 
 /// Hata vakası: çıkış kodu 1, Türkçe `Hata:` ve dosya adı, çıktı klasöründe hiçbir dosya yok.
