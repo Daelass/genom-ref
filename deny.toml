@@ -2,7 +2,7 @@
 # İzinli lisanslar docs/security.md'deki listedir; biri değişirse öbürü de değişir (pb3_lisans_listesi_ayni).
 
 [graph]
-# Projenin derlendiği hedefler (G-4): yalnız bunlara özgü dolaylı bağımlılıklar denetlenir. Dev bağımlılıkları dahil.
+# Projenin derlendiği hedefler (G-4): yalnız bunlara özgü dolaylı bağımlılıklar denetlenir.
 targets = [
   "x86_64-unknown-linux-gnu",
   "aarch64-unknown-linux-gnu",
@@ -32,6 +32,8 @@ allow = [
   "Unicode-DFS-2016",
 ]
 confidence-threshold = 0.93
+# Dev bağımlılıkları da denetlenir (CB-1); cargo-deny'ın varsayılanı onları lisans denetiminden çıkarır (VERIFY 1 H-1).
+include-dev = true
 # Unicode-DFS-2016 bugün kullanılmıyor; listede durması uyarı vermez.
 unused-allowed-license = "allow"
 

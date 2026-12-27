@@ -1,6 +1,6 @@
 # Spec 0009 — bağımlılık denetimi CI'da çalışır: lisans, RustSec, kaynak (mini)
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0009-plan.md`
 - Self-critique: done
@@ -16,25 +16,25 @@ edilmeden `main`'e girebilir. Bu değişiklik denetimi CI'da her push'ta ve PR'd
 öncesi elle tek komutla çalıştırılabilmesini sağlar.
 
 ## Changed behavior
-- [ ] CB-1 — CI her push'ta ve PR'da bağımlılık denetimini ayrı bir iş olarak çalıştırır. Bağımlılık ağacında (doğrudan,
+- [x] CB-1 — CI her push'ta ve PR'da bağımlılık denetimini ayrı bir iş olarak çalıştırır. Bağımlılık ağacında (doğrudan,
   dolaylı ve dev bağımlılıkları; Linux, macOS ve Windows'un x86_64 ve aarch64 hedefleri — G-4) lisansı `docs/security.md`'deki izinli
   listeyle karşılanamayan bir crate varsa iş kırmızıdır ve çıktı crate'i ve lisansını adlandırır. Lisans ifadesi
   `A OR B` ise biri izinliyse yeter; `A AND B` ise ikisi de izinli olmalıdır.
-- [ ] CB-2 — Bağımlılık ağacındaki bir crate sürümü için RustSec veritabanında açık (vulnerability) ya da geri çekilmiş
+- [x] CB-2 — Bağımlılık ağacındaki bir crate sürümü için RustSec veritabanında açık (vulnerability) ya da geri çekilmiş
   (yanked) sürüm kaydı varsa iş kırmızıdır ve çıktı kaydın kimliğini (`RUSTSEC-YYYY-NNNN`) adlandırır. Bakımı
   bırakılmış (unmaintained) ve uyarı (notice) kayıtları kırmızı yapmaz, çıktıda uyarı olarak görünür (G-2).
-- [ ] CB-3 — crates.io dışından (git deposu, başka bir kayıt) gelen bir bağımlılık iş'i kırmızı yapar.
-- [ ] CB-4 — Aynı crate'in birden çok sürümü ağaçta varsa iş kırmızı olmaz, uyarı olarak çıktıda görünür.
-- [ ] CB-5 — Denetim yerelde elle, ağ erişimiyle, tek komutla çalıştırılabilir; komut ve kurulumu `docs/security.md`
+- [x] CB-3 — crates.io dışından (git deposu, başka bir kayıt) gelen bir bağımlılık iş'i kırmızı yapar.
+- [x] CB-4 — Aynı crate'in birden çok sürümü ağaçta varsa iş kırmızı olmaz, uyarı olarak çıktıda görünür.
+- [x] CB-5 — Denetim yerelde elle, ağ erişimiyle, tek komutla çalıştırılabilir; komut ve kurulumu `docs/security.md`
   Dependencies bölümünde yazılıdır ve CI'daki işle aynı kuralları uygular. Denetim aracının sürümü sabittir ve CI ile
   yerel komutta aynıdır (G-1).
 
 ## Preserved behavior
-- [ ] PB-1 — `scripts/check` ağ okumaz ve bağımlılık denetimini çalıştırmaz: `scripts/check.conf`'un adımları
+- [x] PB-1 — `scripts/check` ağ okumaz ve bağımlılık denetimini çalıştırmaz: `scripts/check.conf`'un adımları
   (fmt, lint, unit, gizlilik, integration) aynıdır.
-- [ ] PB-2 — Mevcut CI işleri (doctor, check, extension, cli) aynı adımlarla çalışır; bugünkü bağımlılık ağacı
+- [x] PB-2 — Mevcut CI işleri (doctor, check, extension, cli) aynı adımlarla çalışır; bugünkü bağımlılık ağacı
   (`Cargo.lock` değişmeden) denetimden yeşil geçer.
-- [ ] PB-3 — Ürünün bağımlılıkları değişmez: `Cargo.toml` ve `Cargo.lock` bu değişiklikte dokunulmaz; izinli lisans
+- [x] PB-3 — Ürünün bağımlılıkları değişmez: `Cargo.toml` ve `Cargo.lock` bu değişiklikte dokunulmaz; izinli lisans
   listesi `docs/security.md`'deki listedir, genişletilmez.
 
 ## Out of scope
@@ -64,7 +64,7 @@ edilmeden `main`'e girebilir. Bu değişiklik denetimi CI'da her push'ta ve PR'd
   sorulur.
 
 ## Definition of Done
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
-- [ ] Spec moved to `specs/done/` (immutable there)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Criterion ↔ evidence table complete for CB-* **and** PB-* (UI: before/after screenshots, agent-captured, judged at SHIP)
+- [x] Spec moved to `specs/done/` (immutable there)

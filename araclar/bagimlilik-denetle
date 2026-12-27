@@ -4,7 +4,8 @@
 # Kurallar repo kökündeki deny.toml'da. Bakımı bırakılmış, notice ve unsound kayıtları uyarıdır (G-2, plan R2).
 #
 # Kurulum: cargo install --locked cargo-deny@0.22.3   (ya da GitHub Releases'teki 0.22.3 arşivi)
-# Çıkış: cargo-deny'ın kodu (0 temiz, 1 ihlal) · 2 araç yok ya da sürüm farklı.
+# Çıkış: cargo-deny'ın kodu (0 temiz; sıfırdan farklı ihlal, bit maskesi: advisories 1, bans 2, licenses 4,
+#   sources 8) · 2 ayrıca araç yok ya da sürüm farklı (stderr'de `bagimlilik-denetle:` satırı).
 set -u
 
 SURUM=0.22.3
