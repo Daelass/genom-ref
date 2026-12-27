@@ -44,7 +44,7 @@
 - Commit yazarı ve committer GitHub `noreply` adresidir (`git config user.email`).
 - Genel kalıpla yakalanamayanlar gözden geçirmede elle aranır: bilgisayar adı, gerçek ad, ikili dosyalar
   (`git grep -I` onları atlar).
-- Git geçmişindeki eski kişisel bilgi public'e geçişten önce temizlenir (`specs/backlog.md`, B-3).
+- Git geçmişindeki eski kişisel bilgi 2026-12-27'de temizlendi; repo temizlenmiş geçmişten yeniden oluşturuldu.
 
 ## AuthN / AuthZ
 Yok — yerel, tek kullanıcılı komut satırı aracı; kimlik doğrulama veya yetki modeli yoktur.

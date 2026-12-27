@@ -14,14 +14,3 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: <the reviewer's action> — Deferred by: <name, or auto>, <YYYY-MM-DD>, <why>
   A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
 -->
-
-- **B-3** — Git geçmişinde eski kişisel bilgi var: spec 0004'ten önceki commit'lerin yazar/committer e-postası kişisel
-  adres; iki eski commit'te mutlak yerel yol — Source: spec 0004, clarify S10 — Severity: Low (repo private)
-  — Recommendation: public'e geçmeden önce, kullanıcı kendisi yapar (force push ajana yasak):
-  1) açık PR kalmasın, her şey `main`'e merge edilsin; 2) repo dışında `git clone --mirror`; 3) repo dışında tutulan
-  bir mailmap (eski adres → `noreply`) ve bir metin değiştirme dosyasıyla (eski yol → genel tarif)
-  `git filter-repo --mailmap … --replace-text …`; 4) doğrula: `git log --all --format='%ae %ce' | sort -u` yalnız
-  `noreply`, her ref'te `araclar/gizlilik-tara` eşdeğeri kalıplar boş; 5) GitHub'daki `refs/pull/*` ve önbellek eski
-  commit'leri tutar — en güvenlisi temiz geçmişten yeni bir repo açıp onu public yapmak (eskisi arşivlenir/silinir)
-  ya da GitHub Support'tan temizleme istemek; 6) GitHub Settings → Emails: "Keep my email addresses private" ve
-  "Block command line pushes that expose my email" — Deferred by: Daelass, 2026-12-26, public'e geçişten önce yapılacak
